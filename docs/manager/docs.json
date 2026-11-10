@@ -1,8 +1,18 @@
 {
-  "next_no": 52,
-  "total": 50,
-  "generated_at": "2026-11-06T15:45:14.639809",
+  "next_no": 53,
+  "total": 51,
+  "generated_at": "2026-11-10T12:13:25.750108",
   "documents": [
+    {
+      "no": 52,
+      "date": "2026-11-10",
+      "type": "ENH",
+      "category": "APP",
+      "title": "効果音と昇段への反応",
+      "filename": "20261110_ENH_0052_APP_効果音と昇段への反応.md",
+      "extension": "md",
+      "summary": "#0048 のあとに提案した3つのうち、「実機テスト以外」の2つを実装した。"
+    },
     {
       "no": 51,
       "date": "2026-11-06",

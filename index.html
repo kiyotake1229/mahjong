@@ -384,6 +384,7 @@
   #modal .fr-rv{display:block;font-size:10px;font-weight:600;color:var(--muted);margin-top:1px}
   #modal .fr-rv.up{color:var(--gold-hi)}
   #modal .fin-say.rival .fs-b{box-shadow:0 0 0 2px var(--gold),0 0 16px rgba(227,205,151,.35)}
+  #modal .fs-tag.gray{background:rgba(255,255,255,.25);color:#2a2620}
   #modal .fs-tag{font-style:normal;font-size:9.5px;font-weight:700;color:#2a2015;background:var(--gold);border-radius:4px;padding:0 5px;margin-left:6px}
   /* カットイン（リーチ・ロン・ツモ） */
   .cutin{position:fixed;inset:0;z-index:46;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
@@ -1687,13 +1688,53 @@ function beep(freq,dur,type,vol,slide){
     g.gain.value=vol||.15;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+dur);
     o.connect(g);g.connect(sfxOut());o.start();o.stop(AC.currentTime+dur);}catch(e){}
 }
+/* ===== 効果音の部品（外部ファイルなし）。雑音を絞って牌の「カチッ」、低い音で卓に当たる「コトッ」を作る。
+   時刻は音の時計で予約する（at＝今から何秒後）。どれも SOUND_ON が切れていれば鳴らさない ===== */
+let NOISE_BUF=null;
+function sfxReady(){if(!SOUND_ON)return false;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();return !!sfxOut();}catch(e){return false;}}
+function noiseBuf(){if(NOISE_BUF&&NOISE_BUF.sampleRate===AC.sampleRate)return NOISE_BUF;const n=AC.sampleRate|0;NOISE_BUF=AC.createBuffer(1,n,AC.sampleRate);const d=NOISE_BUF.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return NOISE_BUF;}
+/* 牌が当たる音。o={f:カチッの高さ, q:鋭さ, dur:長さ, vol:大きさ, body:コトッの高さ(Hz), bv:コトッの大きさ} */
+function clack(at,o){
+  const t=AC.currentTime+(at||0),dur=o.dur||.045,out=sfxOut();
+  const s=AC.createBufferSource();s.buffer=noiseBuf();const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=o.f||2800;f.Q.value=o.q||3.2;
+  const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=700;
+  const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(o.vol||.5,t+.0015);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  s.connect(f);f.connect(hp);hp.connect(g);g.connect(out);s.start(t,Math.random()*.8);s.stop(t+dur+.02);
+  if(o.body){const os=AC.createOscillator(),og=AC.createGain();os.type='sine';os.frequency.setValueAtTime(o.body,t);os.frequency.exponentialRampToValueAtTime(o.body*.55,t+.07);
+    og.gain.setValueAtTime(.0001,t);og.gain.linearRampToValueAtTime(o.bv||.22,t+.003);og.gain.exponentialRampToValueAtTime(.0001,t+.09);os.connect(og);og.connect(out);os.start(t);os.stop(t+.11);}
+}
+/* 音程のある音（予約版の beep） */
+function tone(at,freq,dur,type,vol,slide){
+  const t=AC.currentTime+(at||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(freq,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol||.12,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(sfxOut());o.start(t);o.stop(t+dur+.02);
+}
+/* こすれる音（牌を引く・混ぜる時のザッ） */
+function rub(at,dur,f1,f2,vol){
+  const t=AC.currentTime+(at||0),s=AC.createBufferSource();s.buffer=noiseBuf();const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=1.1;
+  f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+dur*.3);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  s.connect(f);f.connect(g);g.connect(sfxOut());s.start(t,Math.random()*.5);s.stop(t+dur+.02);
+}
 const sfx={
-  tick:()=>{if(!SOUND_ON)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate*0.045|0;const b=AC.createBuffer(1,n,AC.sampleRate);const d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const src=AC.createBufferSource();src.buffer=b;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1500;f.Q.value=1.2;const g=AC.createGain();g.gain.value=.5;src.connect(f);f.connect(g);g.connect(sfxOut());src.start();}catch(e){}},
-  draw:()=>beep(500,.06,'sine',.06),
-  call:()=>{beep(330,.12,'sawtooth',.14);setTimeout(()=>beep(440,.14,'sawtooth',.14),90);},
-  riichi:()=>{beep(660,.15,'sine',.16,880);setTimeout(()=>beep(880,.2,'sine',.16),140);},
-  ron:()=>{beep(300,.5,'sawtooth',.2,140);},
-  tsumo:()=>{beep(520,.18,'triangle',.18);setTimeout(()=>beep(780,.35,'triangle',.18),150);},
+  tick:()=>{if(!sfxReady())return;try{   // 捨てた牌が卓に当たる：カチッ＋コトッ、少し跳ねてもう一度小さく
+    clack(0,{f:3000+Math.random()*500,q:3.6,dur:.04,vol:.55,body:200+Math.random()*30,bv:.26});clack(.028+Math.random()*.01,{f:3400,q:4,dur:.025,vol:.16});}catch(e){}},
+  draw:()=>{if(!sfxReady())return;try{rub(0,.085,1600,700,.14);clack(.07,{f:2600,q:3,dur:.03,vol:.32});}catch(e){}},   // 山から牌を引く：ザッ、カチ
+  call:()=>{if(!sfxReady())return;try{   // ポン・チー・カン：牌を2枚たたいて見せる＋短い合図
+    clack(0,{f:2800,q:3.4,dur:.045,vol:.6,body:180,bv:.28});clack(.075,{f:3100,q:3.4,dur:.045,vol:.6,body:170,bv:.24});
+    tone(.02,330,.12,'triangle',.07);tone(.1,440,.16,'triangle',.07);}catch(e){}},
+  riichi:()=>{if(!sfxReady())return;try{   // リーチ棒を置く：カッ（木の音）→ 上がっていく合図
+    clack(0,{f:1700,q:7,dur:.06,vol:.5,body:430,bv:.18});clack(.05,{f:2100,q:6,dur:.03,vol:.18});
+    tone(.08,660,.18,'sine',.11,990);tone(.22,990,.26,'sine',.1);}catch(e){}},
+  ron:()=>{if(!sfxReady())return;try{   // ロン：手牌を倒す強い音＋ドン
+    clack(0,{f:2600,q:2.6,dur:.06,vol:.7,body:120,bv:.4});[.05,.08,.11,.14].forEach((t,i)=>clack(t,{f:2700+i*180,q:3,dur:.035,vol:.32-i*.05}));
+    tone(0,95,.45,'sine',.3,60);tone(.03,300,.5,'sawtooth',.08,150);}catch(e){}},
+  tsumo:()=>{if(!sfxReady())return;try{   // ツモ：引いた牌をたたきつける＋手牌が倒れる＋明るい和音
+    clack(0,{f:2400,q:2.4,dur:.07,vol:.75,body:140,bv:.42});[.06,.09,.12,.15,.18].forEach((t,i)=>clack(t,{f:2900+i*150,q:3,dur:.03,vol:.3-i*.04}));
+    tone(.12,523.25,.2,'triangle',.13);tone(.24,783.99,.4,'triangle',.13);tone(.24,1046.5,.4,'sine',.06);}catch(e){}},
+  shuffle:()=>{if(!sfxReady())return;try{   // 局の始め：山を作るジャラジャラ（大小の当たり音を散らす＋低いざわめき）
+    rub(0,.95,500,300,.05);for(let k=0;k<34;k++){const t=Math.pow(Math.random(),.8)*.85;clack(t,{f:2200+Math.random()*2400,q:2.5+Math.random()*2,dur:.02+Math.random()*.03,vol:.06+Math.random()*.14,body:Math.random()<.25?150+Math.random()*80:0,bv:.08});}}catch(e){}},
   sting:()=>{beep(440,.22,'triangle',.14);setTimeout(()=>beep(659.25,.42,'triangle',.14),120);},
   blip:()=>beep(1500,.025,'sine',.018),
   chat:()=>beep(1175,.05,'sine',.05),
@@ -1875,6 +1916,8 @@ function newHand(keep,restart){
   if(typeof netNewHand==='function')netNewHand();
   render();
   bgmPlay(dark?'boss':'match');
+  try{sfx.shuffle();}catch(e){}   // 山を作る音（オンラインでは参加者にも鳴らす）
+  if(typeof netFx==='function')netFx('sfx','shuffle');
   if(!keep)later(()=>banterAll('start'),400);
   else if(prev&&prev.round===0&&round===1)later(()=>banterAll('south'),300);
   if(keep&&prev&&round>prev.round&&round>(len==='ton'?0:1))later(()=>toast('延長戦（'+WINDS[round]+'入）：誰かが30000点に届いた局で終わります',4000),800);
@@ -3456,11 +3499,16 @@ function showFinal(){
       <span class="fr-nm">${esc(r.name)}${r.i===0&&r.name!=='あなた'?'<em>あなた</em>':''}${r.i!==0&&r.p.charId&&dan&&rivLine(r.p.charId)?`<small class="fr-rv ${flips.includes(r.p.charId)?'up':''}">${rivLine(r.p.charId)}${flips.includes(r.p.charId)?'　勝ち越し！':''}</small>`:''}</span><span class="fr-sc">${r.score.toLocaleString()}<small class="dlt ${d>=0?'p':'m'}">${d?fmtD(d):'±0'}</small></span></div>`;}).join('');
   // ひとこと：あなたが1位なら2位の人が、それ以外は1位の人が
   // 初めて勝ち越された相手がいれば、その人が特別なひとことを
-  const rv=flips.length?rank.find(r=>r.p.charId===flips[0]):null;
-  const spk=rv||(myRank===0?rank.find(r=>r.i!==0&&r.p.charId):rank[0]);let say='';
+  // 昇段した時は店主（いなければ常連のだれか）がお祝い、昇段戦に届かなかった時は励まし
+  const up=dan&&dan.ev==='up',dmFail=dan&&dan.match&&!dan.ev;
+  const cpuR=rank.filter(r=>r.i!==0&&r.p.charId&&PROMO_LINES[r.p.charId]);
+  const pr=(up||dmFail)&&cpuR.length?(cpuR.find(r=>r.p.charId==='master')||cpuR[0]):null;
+  const rv=!pr&&flips.length?rank.find(r=>r.p.charId===flips[0]):null;
+  const spk=pr||rv||(myRank===0?rank.find(r=>r.i!==0&&r.p.charId):rank[0]);let bubble='';
   if(spk&&spk.p.charId){const id=spk.p.charId,F=FINAL_LINES[id]||{},B=BANTER[id]||{};
-    const L=rv?(F.rival||['……{n}に勝ち越されるとはな。次は負けない。']):myRank===0?(F.heroTop||B.lose||[]):(F.top||B.win||[]);
-    if(L.length)say=`<div class="fin-say hidden ${rv?'rival':''}"><span class="fs-pt">${portraitSVG(id,'calm',rv?'smile':myRank===0?'smile':'laugh')}</span><span class="fs-b"><b>${esc(CHARS[id]?CHARS[id].n:spk.name)}${rv?'<i class="fs-tag">はじめて勝ち越し</i>':''}</b>${esc(fmt(L[(Math.random()*L.length)|0]))}</span></div>`;}
+    const L=pr?PROMO_LINES[id][up?'up':'fail']:rv?(F.rival||['……{n}に勝ち越されるとはな。次は負けない。']):myRank===0?(F.heroTop||B.lose||[]):(F.top||B.win||[]);
+    const tag=pr?(up?'<i class="fs-tag">昇段</i>':'<i class="fs-tag gray">昇段戦</i>'):rv?'<i class="fs-tag">はじめて勝ち越し</i>':'';
+    if(L.length)bubble=`<div class="fin-say hidden ${rv||(pr&&up)?'rival':''}"><span class="fs-pt">${portraitSVG(id,'calm',pr?(up?'laugh':'calm'):rv?'smile':myRank===0?'smile':'laugh')}</span><span class="fs-b"><b>${esc(CHARS[id]?CHARS[id].n:spk.name)}${tag}</b>${esc(fmt(L[(Math.random()*L.length)|0]).replace('{dan}',up?danName(dan.after.lv):''))}</span></div>`;}
   const h=G.hl;let hl='';
   if(h){const chip=(k,v)=>`<span class="fh-c"><small>${k}</small><b>${v}</b></span>`;
     hl=`<div class="fin-hl hidden">${chip('あがり',h.w+'回')}${chip('放銃',h.di+'回')}${chip('リーチ',h.ri+'回')}${h.best?chip('最高打点',h.best.toLocaleString()):''}</div>${h.best&&h.bestY?`<div class="sub fin-best hidden">${esc(h.bestY)}</div>`:''}`;}
@@ -3477,7 +3525,7 @@ function showFinal(){
       ${dan.ev?`<div class="fd-ev ${dan.ev}">${dan.ev==='up'?'昇段！':'降段'}　${danName(b.lv)} → <b>${danName(dan.after.lv)}</b></div>`:''}</div>`;}
   m.classList.add('fin');   // 横に広い画面では2列（左に順位、右にひとこと・ハイライト・段位）。ボタンで閉じる時に外す
   m.innerHTML=`<h2>終局</h2>
-    <div class="fin-wrap"><div class="fin-list">${rows}</div><div class="fin-side">${say}${hl}${accLine}${danHtml}</div>
+    <div class="fin-wrap"><div class="fin-list">${rows}</div><div class="fin-side">${bubble}${hl}${accLine}${danHtml}</div>
     <div class="fin-foot hidden"><button class="btn" id="nextBtn">もう一度</button><button class="btn gray" id="finHome">ホームへ</button></div></div>`;
   const later=[...m.querySelectorAll('.fin-say,.fin-hl,.fin-best,.fin-acc,.fin-dan,.fin-foot')],timers=[];let done=false;
   const toBottom=()=>{if(m.scrollHeight>m.clientHeight+4)m.scrollTo({top:m.scrollHeight,behavior:'smooth'});};
@@ -3489,8 +3537,13 @@ function showFinal(){
   if(myRank===0)timers.push(setTimeout(()=>{if(!done){confetti();try{sfx.tsumo();}catch(e){}haptic('win');}},T1-150));
   later.forEach((e,k)=>timers.push(setTimeout(()=>{e.classList.remove('hidden');if(e.classList.contains('fin-dan'))danRun(false);toBottom();if(k===later.length-1)done=true,m.classList.add('done');},T1+300+k*380)));
   m.onclick=(e)=>{if(e.target.closest('button'))return;finish();};
-  document.getElementById('nextBtn').onclick=()=>{m.onclick=null;m.classList.remove('fin');ov.style.display='none';G=null;newHand(false);};
-  document.getElementById('finHome').onclick=()=>{m.onclick=null;m.classList.remove('fin');ov.style.display='none';G=null;showHome();};
+  const scene=up&&DAN_SCENES[dan.after.lv]&&!(STATS.dan.scenes||[]).includes(dan.after.lv)?dan.after.lv:0;   // 節目の昇段は、閉じた後にお祝いの場面（1回だけ）
+  const close=next=>{m.onclick=null;m.classList.remove('fin');ov.style.display='none';G=null;
+    if(!scene)return next();
+    STATS.dan.scenes=(STATS.dan.scenes||[]).concat([scene]);saveStats();
+    say(DAN_SCENES[scene].map(L=>Object.assign({},L,{t:L.t.replace(/\{n\}/g,heroName())})),()=>{hideTalk();confetti();next();});};
+  document.getElementById('nextBtn').onclick=()=>close(()=>newHand(false));
+  document.getElementById('finHome').onclick=()=>close(()=>showHome());
 }
 
 document.getElementById('newGame').onclick=(e)=>{if(chatOn()){e.stopPropagation();chatPanelToggle();return;}if(MP.active){mpMenu();return;}if(!G||G.tutorial){showChooser();return;}if(confirm('この局を配り直しますか？（点数・本場は局の開始時に戻ります）'))newHand(true,true);};
@@ -5073,14 +5126,32 @@ const FINAL_LINES={
  ren:{top:['基本通りに打てば、こうなります。','トップ。……教科書通りです。'],heroTop:['{n}、おめでとうございます。数字以上に強かったです。','完敗です。次は、計算し直してきます。'],rival:['通算で負け越しました。……{n}、あなたは基本の外側にいる。','記録を見直しました。あなたは、私のライバルです。']},
  kuroda:{top:['期待値どおりの結果です。','数字は嘘をつきません。'],heroTop:['……想定外の数字です。おめでとうございます。','{n}、あなたの期待値を見直します。'],rival:['通算の数字で負けました。{n}、あなたの期待値は高い。','……データを更新します。あなたは要注意人物です。']}
 };
+/* 昇段した時・昇段戦に届かなかった時のひとこと（{dan}＝新しい段位）。常連6人 */
+const PROMO_LINES={
+ master:{up:['昇段おめでとう、{n}。{dan}か……いい顔になった。','{dan}だね。この店の看板を背負える日も近い。'],fail:['惜しかったね。次はきっと届く。','昇段戦は、勝ちを急ぐと逃げていく。また来なさい。']},
+ hayato:{up:['{dan}かよ！ やるじゃん{n}、次は俺も上がる！','昇段おめでと！ ……でも次の対局は手加減しねえ！'],fail:['あと一歩だったな！ 次はいけるって！','昇段戦、緊張したろ？ 俺もだ！']},
+ shizuka:{up:['……{dan}。おめでとう、{n}。守りも上手になった。','昇段ね。静かにお祝いするわ。'],fail:['焦らないで。振り込まなければ、次は届く。','惜しかったわね。……また打ちましょう。']},
+ gen:{up:['{dan}か。認めてやる、{n}。','昇段したからには、次はもっと高い手で来い。'],fail:['勝負は時の運だ。次で取れ。','負けは負けだ。だが、お前は強くなってる。']},
+ ren:{up:['{dan}、おめでとうございます。数字が証明しています。','昇段ですね。……記録を更新しておきます。'],fail:['今回は届きませんでした。次は条件がそろいます。','惜しい。また挑戦できますよ。']},
+ kuroda:{up:['{dan}。あなたの期待値は確かに上がっています。','昇段おめでとうございます。データ通りです。'],fail:['分散です。次の試行で取り返せます。','惜しい結果でした。期待値は悪くない。']}
+};
+/* 自由対局の始めのひとこと（段位が9級以上の時に、ときどき） */
+const DAN_START={master:'{dan}の腕前、見せてもらおうか。',hayato:'{dan}の{n}か。相手にとって不足なし！',shizuka:'{dan}……油断しないで打つわ。',gen:'{dan}になったらしいな。見せてもらおう。',ren:'{dan}ですね。データを取らせてもらいます。',kuroda:'{dan}。期待値を確認させてもらいます。'};
+/* 節目の昇段（初段・五段・十段）で、店のみんながお祝いする場面 */
+const DAN_SCENES={
+ 10:[{who:'master',t:'{n}。初段になったそうだね。……おめでとう。'},{who:'hayato',t:'マジかよ！ 初段って、もう一人前じゃん！'},{who:'shizuka',t:'……守りも攻めも、ちゃんと身についてる。'},{who:'gen',t:'初段か。だが、これからが本当の勝負だ。'},{who:'master',t:'店の壁に、名前を書いておこう。これからも、翠で打ってくれ。'}],
+ 14:[{who:'master',t:'五段……。{n}、ここまで来る人は、そう多くない。'},{who:'gen',t:'俺と同じ景色が見えてきたな。'},{who:'shizuka',t:'あなたの河を見ると、考えていることが分かるようになった。……手強いわ。'},{who:'hayato',t:'もう速さだけじゃ勝てねえ……。でも、俺も追いつくからな！'},{who:'master',t:'今夜は一杯おごろう。……お茶だがね。'}],
+ 19:[{who:'master',t:'十段。{n}、君は翠で一番の打ち手だ。'},{who:'hayato',t:'十段……本当にいるんだな、そんな人。'},{who:'shizuka',t:'おめでとう。……でも、明日も打ちに来て。'},{who:'gen',t:'頂点に立ったら、あとは守るだけだ。挑戦は、いつでも受けて立て。'},{who:'master',t:'祖父さんたちにも、見せてやりたかったよ。……さあ、もう一局。'}]
+};
 let BANT_T=[0,0,0,0];
 /* 掛け合いの種類ごとの表情 */
 const BANTER_FACE={start:'smile',myRiichi:'shock',riichi:'angry',win:'laugh',winHero:'sad',heroTsumo:'shock',lose:'sad',call:'smile',draw:'calm',south:'calm'};
 function banterOne(ev,delay,pid,force){
   if(!G||G.tutorial||MP.active)return;
   if(pid==null){const c=[1,2,3].filter(i=>G.players[i].charId&&BANTER[G.players[i].charId]);if(!c.length)return;pid=c[(Math.random()*c.length)|0];}
-  const id=G.players[pid].charId;const L=BANTER[id]&&BANTER[id][ev];if(!L||!L.length)return;
+  const id=G.players[pid].charId;let L=BANTER[id]&&BANTER[id][ev];if(!L||!L.length)return;
   if(!force&&Math.random()>0.55)return;
+  if(ev==='start'&&DAN_START[id]&&G.stage==null&&!G.storyFinal&&!G.daily&&G.practice==null&&STATS.dan&&STATS.dan.lv>=1&&Math.random()<.4)L=[DAN_START[id].replace('{dan}',danName(STATS.dan.lv))];
   const g=G.gen;setTimeout(()=>{if(!G||G.gen!==g)return;const now=Date.now();if(now-BANT_T[pid]<2400)return;BANT_T[pid]=now;
     speakBubble(pid,fmt(L[(Math.random()*L.length)|0]),false,BANTER_FACE[ev]||'calm');},delay||0);
 }
@@ -6749,7 +6820,7 @@ function showChooser(){if(MP.active)return mpMenu();showHome();}
 
 
 /* ===== タイトル画面・ホーム画面・対局中メニュー・設定 ===== */
-const APP_VER='2026.11.06.3';
+const APP_VER='2026.11.10';
 const BATTLE_FACE={nao:'smile',yakumo:'calm',shino:'calm',fukuju:'smile',tome:'smile',domoto:'angry',kuroda:'angry',karasu:'smile',washio:'calm',minato:'calm',shizuka:'calm',master:'smile',hayato:'smile',gen:'smile',ren:'smile'};   // 「○○ 戦」のカットインの表情
 const HM_IC={
  daily:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="2"/>',
@@ -6809,10 +6880,10 @@ function showHome(){
 }
 /* ===== 更新のお知らせ：版が変わって最初にホームを開いた時に1回。まっさらな端末には出さない ===== */
 const WHATS_NEW=[
+ '効果音を作り直し：牌が卓に当たるカチッ・コトッ、局の始めのジャラジャラ、リーチ棒を置く音、ツモで牌をたたく音など。昇段すると店のみんなが反応（終局でお祝い、昇段戦に届かなければ励まし）。初段・五段・十段では、お店でお祝いの場面があります',
  '跳満以上のあがりは金色の豪華なカットイン（画面が光り、役の名前の判子とファンファーレ）。役満は暗転と回る光の筋。結果画面も金の枠に。昇段まであと少しになると「昇段戦」：常連3人と東風戦の1回勝負で、1位なら即昇段。オンライン対戦でもカットインが全員の画面に出ます',
  'カットイン演出：リーチ・ロン・ツモの瞬間に、打った人の顔と言葉が帯になって画面を横切ります（ひとり用と交代モード。設定で切れます）',
- '着せ替え：卓の色と牌の背（各6種）。段位・実績・ライバル・今日の1問で解放（ホームの「着せ替え」か設定から）。ライバル：自由対局で相手ごとの勝ち負けを記録し、初めて勝ち越すとその相手からひとこと（戦績に「ライバル」タブ）。実績に段位とライバルの5個を追加（全40個）',
- '自由対局に「段位」：打ち終えた順位で入門→9級…→初段…→十段と上がります（強い相手ほど多くもらえる。級のうちは下がらない）。半荘の終わりは順位を1人ずつ発表し、キャラのひとこと・この半荘のハイライト・段位の増減を表示'
+ '着せ替え：卓の色と牌の背（各6種）。段位・実績・ライバル・今日の1問で解放（ホームの「着せ替え」か設定から）。ライバル：自由対局で相手ごとの勝ち負けを記録し、初めて勝ち越すとその相手からひとこと（戦績に「ライバル」タブ）。実績に段位とライバルの5個を追加（全40個）'
 ];
 function maybeWhatsNew(){
   if(lsGet('mjSeenVer')===APP_VER)return;
