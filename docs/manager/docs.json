@@ -1,8 +1,18 @@
 {
-  "next_no": 53,
-  "total": 51,
-  "generated_at": "2026-11-10T12:13:25.750108",
+  "next_no": 54,
+  "total": 52,
+  "generated_at": "2026-11-30T05:35:56.018309",
   "documents": [
+    {
+      "no": 53,
+      "date": "2026-11-30",
+      "type": "ENH",
+      "category": "APP",
+      "title": "音の全面的な作り直し",
+      "filename": "20261130_ENH_0053_APP_音の全面的な作り直し.md",
+      "extension": "md",
+      "summary": "「AI が作った感じを無くしたい。SE と BGM を極限まで凝ってほしい」という依頼を受けて、アプリの音をすべて作り直した。"
+    },
     {
       "no": 52,
       "date": "2026-11-10",

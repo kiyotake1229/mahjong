@@ -47,3 +47,13 @@ bash tools/screenshots.sh            # 出力先を変えるなら引数にフ�
 - 通過した項目にはページの使用メモリ（MB）を添える。項目を重ねるごとに増え続けるならメモリの漏れを疑う
 - 手元の Chrome 自体が落ちた時は「再起動」と表示して開き直し、その項目を1回だけやり直す（アプリの例外とは分けて扱う。落ちたことは必ず表示され、最後の行にも回数が出る）
 - 開き直しの確認：`LESSONS_CRASH_TEST=17 node tools/lessons.js 200 ch 17` で、17番目の項目の3秒後にわざと Chrome を落とす
+
+## sound_render.js — 音を鳴らさずに録音して確かめる
+
+`NODE_PATH="$HOME/.cache/sui-shots/node_modules" node tools/sound_render.js tools/sound_jobs.json`（puppeteer-core は screenshots.sh と同じ `~/.cache/sui-shots` を使う）。`index.html` を裏の Chrome（`--mute-audio`）で開き、録音だけする仕組み（OfflineAudioContext）に音を作らせて、波形を調べる。スピーカーからは鳴らない。
+
+- 出力は `~/.cache/sui-sound/`（Dropbox の外）に `<名前>.wav`・`.json`（最大・平均・帯域ごとの割合・立ち上がりの数・左右差・音割れ・作ったノード数）・`.png`（スペクトログラム）
+- `tools/sound_jobs.json` がいつも確かめる 23 本：打牌（自分・右・左、強さ3段、5回続けて、種ちがい）、洗牌、対局の曲 60秒・180秒とリーチ中、翠の曲 60秒、ジングル、役満の帯、音OFF（ノードが 0 個）、音量 0（無音）
+- 1つだけ録る：`node tools/sound_render.js --name pon --run "SND.graph();SND.se.call({pos:1,kind:'pon',at:.2})" --dur 1`
+- 目安（docs #0053）：打牌は 2kHz 以上が 35% 以上・最大 −14〜−6dB・右の席 +2dB 以上／左 −2dB 以下。曲は 60秒の最大 −3dB 以下・無音 15% 未満。どれも音割れ 0・壊れた値 0
+- 音に手を入れたら、これと `soak.js`・`lessons.js` を一緒に流す。最後は必ず人の耳で確かめる（設定 →「音のためし聞き」）
