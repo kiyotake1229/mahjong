@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雀荘 翠　音の確認（鳴りません）</title>
+<!--
+  音の仕組みが、この端末（iPhone・Android・パソコン）で正しく動くかを、鳴らさずに確かめるページ（docs #0053・#0054）。
+  アプリ本体（../index.html）を見えない枠で読み込み、録音だけする仕組み（OfflineAudioContext）に音を作らせて、数字を出す。
+  スピーカーからは鳴らない。保存している記録や設定には触らない。
+  ?open=silent を付けて開くと、音を「なし」にしてからアプリ本体を開く（Claude がシミュレータで画面を確かめる時用）。
+-->
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;background:#141c18;color:#e9e4d6;font:15px/1.7 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;padding:18px 16px 40px}
+  h1{font-size:18px;margin:0 0 4px;color:#d9bd7a}
+  .note{color:#9fb0a6;font-size:12.5px;margin:0 0 14px}
+  .verdict{border:1px solid #3d5247;border-radius:10px;padding:12px 14px;margin:0 0 14px;background:#1b2520;font-weight:700}
+  .verdict.ok{border-color:#4f9a72;color:#9be0b8}
+  .verdict.ng{border-color:#b8604e;color:#f0a898}
+  table{border-collapse:collapse;width:100%;max-width:560px;font-size:13px}
+  td,th{border-bottom:1px solid #2a382f;padding:6px 6px;text-align:left;vertical-align:top}
+  th{color:#9fb0a6;font-weight:600;font-size:12px}
+  .ok{color:#9be0b8}.ng{color:#f0a898}
+  small{color:#9fb0a6}
+  #app{position:absolute;left:-9999px;top:0;width:667px;height:375px;border:0}
+</style>
+</head>
+<body>
+<h1>雀荘 翠　音の確認</h1>
+<p class="note">このページは音を鳴らしません。端末の中で録音だけして、数字で確かめます。</p>
+<div id="verdict" class="verdict">確かめています…（10〜30秒）</div>
+<table id="tbl"></table>
+<p class="note" id="env"></p>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search);
+  if (q.get('open') === 'silent') { try { localStorage.setItem('mjSound', '0'); } catch (e) {} location.replace('../index.html'); return; }
+  const $ = id => document.getElementById(id), rows = [], errs = [];
+  const db = v => v > 0 ? 20 * Math.log10(v) : -120, f1 = v => (Math.round(v * 10) / 10).toFixed(1);
+  const show = () => { $('tbl').innerHTML = '<tr><th>項目</th><th>結果</th><th>目安</th><th></th></tr>' + rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td><small>${r[2]}</small></td><td class="${r[3] ? 'ok' : 'ng'}">${r[3] ? '合' : '否'}</td></tr>`).join(''); };
+  const fin = (ok, msg) => { const v = $('verdict'); v.className = 'verdict ' + (ok ? 'ok' : 'ng'); v.textContent = msg; };
+  try {
+    const fr = document.createElement('iframe'); fr.id = 'app'; fr.setAttribute('aria-hidden', 'true'); fr.src = '../index.html?check=1';
+    await new Promise((res, rej) => { fr.onload = res; fr.onerror = () => rej(new Error('アプリを読み込めない')); document.body.appendChild(fr); setTimeout(() => rej(new Error('アプリの読み込みが30秒で終わらない')), 30000); });
+    const W = fr.contentWindow, ev = s => W.eval(s);
+    W.addEventListener('error', e => errs.push(String(e.message)));
+    if (ev('typeof SND') !== 'object') throw new Error('音の仕組み（SND）が見つからない');
+    const OAC = W.OfflineAudioContext || W.webkitOfflineAudioContext;
+    if (!OAC) throw new Error('この端末には録音だけする仕組み（OfflineAudioContext）が無い');
+    const SR = 48000;
+    const rec = async (dur, run) => {
+      const ctx = new OAC(2, Math.ceil(dur * SR), SR); W.ctx = ctx;
+      try {
+        ev('SND.useCtx(ctx);SOUND_ON=true;SND.rng.seed(1);');
+        await ev('(async()=>{' + run + '})()');
+        const t0 = performance.now(), buf = await ctx.startRendering(), ms = performance.now() - t0;
+        const L = buf.getChannelData(0), R = buf.getChannelData(1); let pk = 0, sl = 0, sr2 = 0, bad = 0;
+        for (let i = 0; i < L.length; i++) { const a = L[i], b = R[i]; if (!(a === a) || !(b === b)) { bad++; continue; } const m = Math.max(Math.abs(a), Math.abs(b)); if (m > pk) pk = m; sl += a * a; sr2 += b * b; }
+        return { peak: db(pk), rms: db(Math.sqrt((sl + sr2) / (2 * L.length))), bal: db(Math.sqrt(sr2 / L.length)) - db(Math.sqrt(sl / L.length)), bad, ms, ratio: ms / (dur * 1000) };
+      } finally { ev('SOUND_ON=false;'); }
+    };
+    const tier = ev('SND.tier');
+    rows.push(['音の品質', tier === 'hi' ? 'ふつう（響きあり）' : '軽め（響きなし）', 'ふつう', tier === 'hi']); show();
+    let r = await rec(1, 'SND.graph();SND.se.discard({pos:0,strength:1,at:.2})');
+    rows.push(['打牌（自分）', `最大 ${f1(r.peak)}dB`, '−14〜−6dB', r.peak >= -14.5 && r.peak <= -5.5 && !r.bad]); show();
+    r = await rec(1, 'SND.graph();SND.se.discard({pos:1,strength:1,at:.2})');
+    rows.push(['打牌（右の席）', `右が ${f1(r.bal)}dB 大きい`, '+2dB 以上', r.bal >= 2 && !r.bad]); show();
+    r = await rec(1, 'SND.graph();SND.se.discard({pos:3,strength:1,at:.2})');
+    rows.push(['打牌（左の席）', `左が ${f1(-r.bal)}dB 大きい`, '+2dB 以上', -r.bal >= 2 && !r.bad]); show();
+    r = await rec(2.5, 'SND.graph();SND.se.handStart({first:true})');
+    rows.push(['洗牌', `最大 ${f1(r.peak)}dB`, '−20〜−6dB', r.peak >= -20 && r.peak <= -6 && !r.bad]); show();
+    r = await rec(3, "SND.graph();SND.ui.cutin('yakuman',{at:.2})");
+    rows.push(['役満の帯', `最大 ${f1(r.peak)}dB`, '0dB 未満（音割れなし）', r.peak < -0.1 && r.peak > -12 && !r.bad]); show();
+    r = await rec(5, "SND.graph();SND.bgm.jingle('yakuman')");
+    rows.push(['役満のジングル', `最大 ${f1(r.peak)}dB`, '−9〜−1dB', r.peak >= -9 && r.peak <= -1 && !r.bad]); show();
+    r = await rec(20, "SND.graph();SND.bgm.test('match',20)");
+    rows.push(['対局の曲 20秒', `最大 ${f1(r.peak)}dB・平均 ${f1(r.rms)}dB`, '最大 −3dB 以下', r.peak <= -3 && r.rms > -40 && !r.bad]); show();
+    const heavy = r.ratio;
+    rows.push(['重さ（曲を作る時間 ÷ 曲の長さ）', `${(heavy * 100).toFixed(0)}%（${Math.round(r.ms)}ms）`, '30% 未満なら余裕', heavy < 0.6]); show();
+    rows.push(['ページのエラー', errs.length ? errs.slice(0, 2).join(' / ') : 'なし', 'なし', !errs.length]); show();
+    fr.remove();
+    const ok = rows.every(x => x[3]);
+    fin(ok, ok ? 'この端末で、音の仕組みは正しく動いています。' + (heavy < 0.3 ? '重さにも余裕があります。' : '重さはやや高めです。') : '目安から外れた項目があります。下の表の「否」を見てください。');
+  } catch (e) { rows.push(['確認の途中で止まった', String(e && e.message || e), '—', false]); show(); fin(false, '確かめられませんでした：' + (e && e.message || e)); }
+  const n = navigator, m = /OS (\d+[_\d]*)/.exec(n.userAgent || '');
+  $('env').textContent = `端末：${/iPhone|iPad|iPod/.test(n.userAgent) ? 'iOS ' + (m ? m[1].replace(/_/g, '.') : '?') : (n.platform || '?')}／CPU の数（ブラウザの申告）${n.hardwareConcurrency || '?'}／メモリ ${n.deviceMemory ? n.deviceMemory + 'GB' : '申告なし'}／録音の標本化周波数 48000Hz`;
+})();
+</script>
+</body>
+</html>

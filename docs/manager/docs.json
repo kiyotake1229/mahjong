@@ -1,8 +1,18 @@
 {
-  "next_no": 54,
-  "total": 52,
-  "generated_at": "2026-11-30T05:35:56.018309",
+  "next_no": 55,
+  "total": 53,
+  "generated_at": "2026-12-07T15:30:52.316200",
   "documents": [
+    {
+      "no": 54,
+      "date": "2026-12-07",
+      "type": "RPT",
+      "category": "IOS",
+      "title": "音の確認ページとiPhoneシミュレータでの確認",
+      "filename": "20261207_RPT_0054_IOS_音の確認ページとiPhoneシミュレータでの確認.md",
+      "extension": "md",
+      "summary": "#0053 で残っていた「iPhone 側での確認」を、手元でできる範囲で行った。あわせて、実機でも10〜30秒で確かめられるページを足した。"
+    },
     {
       "no": 53,
       "date": "2026-11-30",

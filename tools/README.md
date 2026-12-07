@@ -57,3 +57,11 @@ bash tools/screenshots.sh            # 出力先を変えるなら引数にフ�
 - 1つだけ録る：`node tools/sound_render.js --name pon --run "SND.graph();SND.se.call({pos:1,kind:'pon',at:.2})" --dur 1`
 - 目安（docs #0053）：打牌は 2kHz 以上が 35% 以上・最大 −14〜−6dB・右の席 +2dB 以上／左 −2dB 以下。曲は 60秒の最大 −3dB 以下・無音 15% 未満。どれも音割れ 0・壊れた値 0
 - 音に手を入れたら、これと `soak.js`・`lessons.js` を一緒に流す。最後は必ず人の耳で確かめる（設定 →「音のためし聞き」）
+
+## sound_check.html — 端末の上で、音を鳴らさずに確かめるページ
+
+`https://kiyotake1229.github.io/mahjong/tools/sound_check.html` を、確かめたい端末（iPhone・Android・パソコン）のブラウザで開く。アプリ本体を見えない枠で読み込み、録音だけする仕組みに音を作らせて、10〜30秒で結果の表を出す。音は鳴らない。記録や設定には触らない。
+
+- 見る所：一番上の判定（緑なら問題なし）、「音の品質」（ふつう＝部屋の響きあり）、「重さ」（30% 未満なら余裕）
+- `?open=silent` を付けて開くと、音を「なし」にしてからアプリ本体を開く。Claude がシミュレータで画面を確かめる時に使う（シミュレータの音は Mac から出るため）
+- シミュレータで使う時は、アプリのプレビュー（ポート 8766）を動かしてから `xcrun simctl openurl <端末> http://localhost:8766/tools/sound_check.html`
