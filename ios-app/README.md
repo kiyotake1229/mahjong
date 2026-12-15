@@ -12,7 +12,7 @@ Webアプリ本体（`../index.html`）をそのまま同梱した iOS アプリ
 | Capacitor プロジェクト | 構築済み（`work.ltv.sui` ／ 表示名「雀荘 翠」／ Capacitor 7） |
 | Xcode プロジェクト | 生成済み（`ios/App/App.xcworkspace`） |
 | Web アプリの同梱 | `npm run sync` で `../index.html` などを `ios/App/App/public/` にコピー |
-| アプリアイコン・スプラッシュ | 生成済み（`assets/icon.png` 1024px 全面、`assets/logo.png` から） |
+| アプリアイコン・スプラッシュ | 生成済み（`assets/icon.png` 1024px 全面、`assets/logo.png` から）。起動画面の画像は 2048×2048（大きすぎると起動のときに真っ黒になる。docs #0055） |
 | ネイティブ機能 | 触覚フィードバック（`@capacitor/haptics`。本体の `haptic()` が使う） |
 | 画面の向き | 横向きのみ（`Info.plist` の `UISupportedInterfaceOrientations` を Landscape だけに。iPad も同じ＋`UIRequiresFullScreen`） |
 | CocoaPods | `pod install` 済み（4 pods）。Xcode のない環境で作ったので、**実機ビルドと動作確認は未実施** |
@@ -37,7 +37,7 @@ ios-app/
 npm install          # 初回、または node_modules を消したあと
 npm run sync         # ../index.html を直したあと：www/ にコピー → iOS プロジェクトへ反映（pod install も走る）
 npm run open         # Xcode で開く（Xcode のある Mac だけ）
-npm run icons        # assets/icon.png を差し替えたあとアイコン一式を作り直す
+npm run icons        # assets/icon.png を差し替えたあとアイコン一式を作り直す（最後に起動画面の画像を 2048px に縮める。docs #0055）
 bash ../tools/screenshots.sh   # スクリーンショットを撮り直す（Node.js と Google Chrome が必要。約1分半）
 ```
 
