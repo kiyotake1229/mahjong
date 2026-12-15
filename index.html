@@ -1018,10 +1018,45 @@
   .sw-theme button{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0;position:relative;transition:transform .15s,border-color .15s}
   .sw-theme button.on{border-color:var(--gold-hi);transform:scale(1.12);box-shadow:0 0 0 2px rgba(201,169,97,.35)}
   .sw-theme button span{position:absolute;left:-8px;right:-8px;top:34px;font-size:10px;color:var(--muted);text-align:center;white-space:nowrap}
+  /* ===== 立体の卓（three.js）。body.t3d の時だけ効く。卓・河・山・相手の手牌・鳴きは canvas（#t3c）に描き、DOM は名札・案内・ボタン・自分の手牌を受け持つ ===== */
+  #t3c{position:fixed;left:0;top:0;width:100%;height:100%;z-index:1;display:none;pointer-events:none}
+  #t3View{display:none}
+  body.t3d #t3c{display:block}
+  body.t3d #t3View{display:inline-flex}
+  body.t3d{background:radial-gradient(78% 48% at 50% -4%,rgba(232,214,166,.13),transparent 64%),radial-gradient(120% 92% at 50% 30%,var(--bg2) 0%,var(--bg1) 48%,var(--bg0) 100%)}
+  body.t3d #table{display:block;background:none;padding:0;overflow:visible}
+  body.t3d .corner{position:absolute;top:calc(4px + var(--sat));max-width:46vw}
+  body.t3d .corner.tl{left:var(--sal)}
+  body.t3d .corner.tr{right:var(--sar)}
+  body.t3d .ctl{grid-template-columns:repeat(3,auto)}
+  @media (max-width:900px),(max-height:520px){body.t3d #t3View span{display:none}}
+  /* 席の名札：場所は t3Hud がカメラに合わせて決める（対面は手牌の上、左右は卓の外、自分は卓の手前の左） */
+  body.t3d .pnl{position:absolute;left:var(--t3x,-999px);top:var(--t3y,-999px);display:block;overflow:visible;width:max-content;max-width:none;padding:3px 8px;border-radius:9px;
+    background:rgba(8,13,11,.68);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  body.t3d .pnl .rv,body.t3d .pnl .l3,body.t3d .pnl .l4,body.t3d .pnl .hc{display:none}
+  body.t3d .pnl .ph{flex:none;width:auto;border:0;padding:0;align-self:auto;gap:1px}
+  body.t3d .pnl.top .ph,body.t3d .pnl.bottom .ph{flex-direction:row;align-items:center;gap:6px}
+  body.t3d .pnl .ph .l2{min-height:0;flex-wrap:nowrap}
+  body.t3d .pnl .ph .l2:empty{display:none}
+  /* 今やること・待ち：卓の左に余白があればそこ（t3-gut）、無ければ卓と手牌の間の帯（t3-band）。待ちだけの時は小さな札（t3-chip） */
+  body.t3d .ctr{position:absolute;left:var(--t3gx,8px);bottom:var(--t3gb,6px);width:var(--t3gw,280px);background:rgba(8,13,11,.7);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  body.t3d .ctr .lastd{display:none}
+  body.t3d .ctr.t3empty{display:none}
+  body.t3d .ctr.t3-gut{max-height:var(--t3gh,160px);flex-direction:column;align-items:stretch;gap:6px;padding:7px 9px}
+  body.t3d .ctr.t3-gut #guide{height:auto;flex:0 1 auto;min-height:0}
+  body.t3d .ctr.t3-gut #mystat{flex:0 0 auto;align-self:auto}
+  body.t3d .ctr.t3-band{height:var(--t3gh,70px)}
+  body.t3d .ctr.t3-chip{width:max-content;max-width:var(--t3gw,320px);padding:3px 8px}
+  /* 自分の手牌：卓の手前に立てた牌を、少し上から見た形（上の面を見せる） */
+  body.t3d #bottomHand{background:linear-gradient(180deg,rgba(9,13,11,0) 0%,rgba(9,13,11,.78) 42%,rgba(9,13,11,.95) 100%);border-top-color:transparent}
+  body.t3d #myHand .tile{border-top:calc(var(--hw)*.1) solid #fffdf6}
+  body.t3d #myHand .tile.back{border-top-color:var(--bkb)}
+  body.t3d .tile.fly{display:none}
 </style>
 
 <div id="bg"></div>
 <div id="vig"></div>
+<canvas id="t3c" aria-hidden="true"></canvas>
 
 <div id="peekStrip" hidden></div>
 
@@ -1042,6 +1077,7 @@
     <div class="ctl">
       <button class="btn blue sm" id="helpBtn"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h12M3 9h12M3 13h12"/></svg><span>メニュー</span></button>
       <button class="btn gray sm" id="newGame"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5A6 6 0 1 0 15 9"/><path d="M15 3v3h-3"/></svg><span>新局</span></button>
+      <button class="btn gray sm" id="t3View" title="卓を見る角度（押すと切り替え）" aria-label="視点を切り替える"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5 15.5 6 9 9.5 2.5 6Z"/><path d="M2.5 6v6L9 15.5l6.5-3.5V6M9 9.5v6"/></svg><span>視点</span></button>
       <button class="btn gray sm" id="speedBtn" title="対局の速度（押すと切り替え）"><span class="lbl">速度 </span><span>標準</span></button>
       <label class="btn gray sm" title="初心者モード"><input type="checkbox" id="begChk" checked><span class="sw"></span><span>初心者</span></label>
     </div>
@@ -3866,6 +3902,7 @@ function applyLay(){
 }
 /* 描いたあとで、枠からはみ出す所があれば捨て牌を小さくする。小さくしても減らなければ、一番よかった大きさに戻して止める */
 function fitCheck(){
+  if(document.body.classList.contains('t3d'))return;   // 立体の卓では、席の枠に河を描かない
   const pn=[...document.querySelectorAll('#table .pnl')];if(!pn.length||!LAY.v)return;
   const amt=()=>pn.reduce((a,e)=>a+Math.max(0,e.scrollHeight-e.clientHeight-1)+Math.max(0,e.scrollWidth-e.clientWidth-1),0);
   let cur=amt();if(!cur)return;
@@ -7750,7 +7787,7 @@ function showChooser(){if(MP.active)return mpMenu();showHome();}
 
 
 /* ===== タイトル画面・ホーム画面・対局中メニュー・設定 ===== */
-const APP_VER='2026.11.30';
+const APP_VER='2026.12.15';
 const BATTLE_FACE={nao:'smile',yakumo:'calm',shino:'calm',fukuju:'smile',tome:'smile',domoto:'angry',kuroda:'angry',karasu:'smile',washio:'calm',minato:'calm',shizuka:'calm',master:'smile',hayato:'smile',gen:'smile',ren:'smile'};   // 「○○ 戦」のカットインの表情
 const HM_IC={
  daily:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="2"/>',
@@ -7810,6 +7847,7 @@ function showHome(){
 }
 /* ===== 更新のお知らせ：版が変わって最初にホームを開いた時に1回。まっさらな端末には出さない ===== */
 const WHATS_NEW=[
+ '卓が立体になりました。牌・山・河・相手の手牌を立体で描き、捨てた牌は手元から河へ飛びます。右上の「視点」で、斜め・低め・真上を切り替え。設定の「立体の卓」で、いつでも平面の卓に戻せます（レッスンと「画面の見方」は平面の卓のまま）',
  '音をすべて作り直しました。牌の音：席ごとに左右と遠近がつき、打つたびに少しずつ違う音に（強打・ツモ切り・リーチの宣言牌で変わります）。BGM：10曲を書き下ろし、ビブラフォン・エレピ・ウッドベース・ブラシの演奏で流します。対局中は相手のリーチやオーラスで曲の表情が変わります。あがり・順位・昇段のジングル、店の雨や柱時計の環境音も。設定に「環境音」と「音のためし聞き」を追加',
  '効果音を作り直し：牌が卓に当たるカチッ・コトッ、局の始めのジャラジャラ、リーチ棒を置く音、ツモで牌をたたく音など。昇段すると店のみんなが反応（終局でお祝い、昇段戦に届かなければ励まし）。初段・五段・十段では、お店でお祝いの場面があります',
  '跳満以上のあがりは金色の豪華なカットイン（画面が光り、役の名前の判子とファンファーレ）。役満は暗転と回る光の筋。結果画面も金の枠に。昇段まであと少しになると「昇段戦」：常連3人と東風戦の1回勝負で、1位なら即昇段。オンライン対戦でもカットインが全員の画面に出ます',
@@ -8149,6 +8187,8 @@ function showSettings(back){
     <div class="dojo-sec">見た目・音量</div>
     <div class="setrow"><div class="sw-theme" id="setTheme">${Object.keys(TABLE_THEMES).map(k=>`<button data-t="${k}" class="${THEME===k?'on':''}" style="background:radial-gradient(circle at 40% 35%,${TABLE_THEMES[k].felt},${TABLE_THEMES[k].bg1})" title="${TABLE_THEMES[k].t}"><span>${TABLE_THEMES[k].t}</span></button>`).join('')}</div><small>卓の色。押すとすぐ変わる</small></div>
     <div class="setrow"><button class="btn ${TILE_HC?'':'gray'} sm" id="setTileHc">牌をくっきり：${TILE_HC?'ON':'OFF'}</button><small>牌の白地を明るく、絵柄を濃くする（見づらい時に）</small></div>
+    <div class="setrow"><button class="btn ${T3_ON&&t3Can()?'':'gray'} sm" id="setT3"${t3Can()?'':' disabled'}>立体の卓：${t3Can()?(T3_ON?'ON':'OFF'):'使えません'}</button><small>卓・牌・山を立体で描く。重い時や見づらい時は OFF に（レッスンと「画面の見方」は、いつも平面の卓）</small></div>
+    <div class="setrow"><div class="segbox"><div class="seglbl">立体の卓の視点</div><div class="seg" id="setT3Cam">${Object.keys(T3_CAMS).map(k=>`<button data-c="${k}" class="${T3_CAM===k?'on':''}">${T3_CAMS[k].t}</button>`).join('')}</div></div><small>卓を見下ろす角度。対局中は右上の「視点」ボタンでも変えられる</small></div>
     <div class="setrow"><label class="vol-lbl">BGM <input type="range" class="vol" id="setVolBgm" min="0" max="100" value="${Math.round(BGM_VOL*100)}"></label><small>音楽の音量 <b id="volBgmV">${Math.round(BGM_VOL*100)}</b></small></div>
     <div class="setrow"><label class="vol-lbl">効果音 <input type="range" class="vol" id="setVolSfx" min="0" max="100" value="${Math.round(SFX_VOL*100)}"></label><small>効果音の音量 <b id="volSfxV">${Math.round(SFX_VOL*100)}</b>（離すと試しに鳴る）</small></div>
     <div class="setrow"><button class="btn ${AMB_ON?'':'gray'} sm" id="setAmb">環境音：${AMB_ON?'ON':'OFF'}</button><small>店の雨や柱時計の音（とても小さく流れます）</small></div>
@@ -8175,6 +8215,8 @@ function showSettings(back){
   document.getElementById('setWaits').onclick=()=>{WAITS_ON=!WAITS_ON;lsSet('mjWaits',WAITS_ON?'1':'0');if(G&&G.players)render();again();};
   document.getElementById('setAutoTg').onclick=()=>{AUTO_TG=!AUTO_TG;lsSet('mjAutoTg',AUTO_TG?'1':'0');again();};
   document.getElementById('setTwoTap').onclick=()=>{TWO_TAP=!TWO_TAP;lsSet('mjTwoTap',TWO_TAP?'1':'0');again();};
+  document.getElementById('setT3').onclick=()=>{t3SetOn(!T3_ON);again();};
+  m.querySelectorAll('#setT3Cam button').forEach(b=>b.onclick=()=>{t3SetCam(b.dataset.c,false);again();});
   document.getElementById('setTileBig').onclick=()=>{TILE_BIG=!TILE_BIG;lsSet('mjTileBig',TILE_BIG?'1':'0');if(G&&G.players)render();again();};
   document.getElementById('setLen').onclick=()=>{GAME_LEN=GAME_LEN==='ton'?'han':'ton';lsSet('mjLen',GAME_LEN);again();};
   document.getElementById('setAbort').onclick=()=>{ABORT_ON=!ABORT_ON;lsSet('mjAbort',ABORT_ON?'1':'0');again();};
@@ -8359,6 +8401,503 @@ setInterval(()=>{try{
 {const mm=/#room=([a-z0-9]{6})/i.exec(location.hash||'');
   if(mm){history.replaceState(null,'',location.pathname+location.search);showHome();setTimeout(()=>showVersus(mm[1].toLowerCase()),300);}
   else showTitle();}
+
+/* ===== 立体の卓（three.js r128）=====
+   卓・河・山・相手の手牌・鳴き・リーチ棒・真ん中の表示を WebGL で描く。対局の進め方と、自分の手牌・名札・案内・ボタンは今までの DOM のまま。
+   ・render() のあとで G を読み、牌の置き場所を合わせる（t3Sync）。牌は「鍵」（r席:番号 など）で覚えていて、増えた牌は飛んでくる・無くなった牌は消える
+   ・three.js は立体表示を使う時にだけ読み込む。読めない時・WebGL が無い時は平面の卓のまま
+   ・レッスンと「画面の見方」は、卓の上の場所を指して教えるので、平面の卓で出す
+   ・描き直すのは動きがある間だけ（止まっている間は何もしない）
+   three.js は CDN からではなく、アプリと同じ場所（vendor/three.min.js）から読む。ひとり用では通信しない、という約束を守るため。
+   sw.js が控えるので通信なしでも出る。iOSアプリには ios-app/sync-web.sh が同じファイルを同梱する */
+const T3_URL='./vendor/three.min.js';
+const T3_Q=new URLSearchParams(location.search);
+const T3_SHOT=!!T3_Q.get('shot');
+/* 設定（mjT3）。まだ選んでいなければ ON。自動テスト（navigator.webdriver）は平面の卓で動かす。?t3=1 / ?t3=0 でその回だけ切り替え */
+let T3_ON=T3_Q.get('t3')==='1'?true:T3_Q.get('t3')==='0'?false:(lsGet('mjT3')!=null?lsGet('mjT3')==='1':!navigator.webdriver);
+const T3_CAMS={std:{t:'斜め',phi:47},low:{t:'低め',phi:35},top:{t:'真上',phi:78}};   // 視点：卓を見下ろす角度（度）
+let T3_CAM=T3_CAMS[lsGet('mjT3Cam')]?lsGet('mjT3Cam'):'std';
+/* 卓の上の寸法（牌の幅を 1 とする）。席ごとに「自分は +z 側に座って −z（卓の真ん中）を向く」座標で置き、席の向きで回す */
+const T3K={TW:1,TH:1.36,TD:.72,TP:1.04,R:.075,
+  RIM:.85,             // 枠の幅
+  CON:2.35,            // 真ん中の表示の半分の幅
+  STK:2.78,            // リーチ棒
+  RV:3.2,RVP:1.4,      // 河：1段目の奥の端、段の間隔
+  WALL:7.8,            // 山の内側の面
+  full:true,           // 山を描く広い卓か（t3Dims が画面の大きさで決める）
+  FELT:11,             // 卓の布の半分の幅
+  HAND:9.82,           // 手牌（立てた牌の中心）
+  MELD:10,MELDX:10.6,  // 鳴いた組（寝かせた牌の中心）、右端
+  NEAR:9.5};           // 画面に入れる手前の端（自分の手牌は DOM なので、その奥まで）
+/* 卓の広さは2通り。広い画面は山を描く（full）。狭い画面は山を省いて手牌を河に寄せ、そのぶん牌を大きく見せる */
+function t3Dims(full){
+  const K=T3K,T=T3D;if(K.full===full&&T.dimsSet)return false;
+  T.dimsSet=true;K.full=full;
+  Object.assign(K,full?{FELT:11,HAND:9.82,MELD:10,MELDX:10.6,NEAR:9.5}:{FELT:9.4,HAND:8.1,MELD:8.35,MELDX:9,NEAR:8});
+  const s=K.FELT/11;T.tableG.scale.set(s,1,s);T.fitPts=null;T.gen=-1;T.wallSig='';
+  return true;
+}
+const T3D={ready:false,loading:false,failed:false,on:false,can:null,asked:false,raf:0,gen:-1,view:-1,discN:0,laySig:'',skinSig:'',wallSig:'',conSig:'',snap:true,src:null};
+
+function t3Can(){
+  if(T3D.can!=null)return T3D.can;
+  try{const c=document.createElement('canvas');T3D.can=!!(window.WebGLRenderingContext&&(c.getContext('webgl2')||c.getContext('webgl')));}catch(e){T3D.can=false;}
+  return T3D.can;
+}
+function t3Load(){
+  const T=T3D;if(T.ready||T.loading||T.failed)return;
+  if(!t3Can()){T.failed=true;return;}
+  if(window.THREE){t3Boot();return;}
+  T.loading=true;
+  const sc=document.createElement('script');sc.src=T3_URL;sc.async=true;
+  sc.onload=()=>{T.loading=false;t3Boot();};
+  sc.onerror=()=>{T.loading=false;T.failed=true;if(T.asked)toast('立体の卓を読み込めませんでした。平面の卓で続けます',3200);};
+  document.head.appendChild(sc);
+}
+function t3Boot(){
+  try{t3Init();T3D.ready=true;}catch(e){T3D.failed=true;try{console.error(e);}catch(_){}return;}
+  if(G&&G.players)render();
+}
+function t3Fail(e){
+  const T=T3D;T.failed=true;T.on=false;document.body.classList.remove('t3d');try{console.error(e);}catch(_){}
+  try{relayout();}catch(_){}
+  toast('立体の卓で問題が起きたので、平面の卓に戻しました',3200);
+}
+/* いま立体で出すか：設定が ON、部品が読めている、レッスン・画面の見方の最中ではない */
+function t3Want(){return T3_ON&&T3D.ready&&!T3D.failed&&!!G&&!!G.players&&!G.tutorial&&!(TOUR_ON&&!T3_SHOT);}
+function t3Mode(){
+  const T=T3D,on=t3Want();
+  if(T3_ON&&!T.ready&&!T.loading&&!T.failed)t3Load();
+  if(on===T.on)return;
+  T.on=on;document.body.classList.toggle('t3d',on);
+  if(on){T.gen=-1;T.laySig='';}
+}
+/* 設定・ボタンから切り替えた時：描き直す（平面に戻す時は、枠の大きさも計算し直す） */
+function t3Refresh(){
+  if(G&&G.players)render();else t3Mode();
+  if(!T3D.on)relayout();
+}
+function t3SetOn(v){
+  T3_ON=!!v;lsSet('mjT3',T3_ON?'1':'0');T3D.asked=true;
+  if(T3_ON&&T3D.failed&&t3Can()&&!T3D.ready)T3D.failed=false;   // 前に読み込みに失敗していても、もう一度ためす
+  t3Refresh();
+}
+
+/* ---------- 部品づくり ---------- */
+function t3Init(){
+  const T=T3D,K=T3K,c=document.getElementById('t3c');
+  const lin=h=>new THREE.Color(h).convertSRGBToLinear();
+  const R=T.R=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true,powerPreference:'high-performance'});
+  R.setClearColor(0x000000,0);R.outputEncoding=THREE.sRGBEncoding;
+  R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+  c.addEventListener('webglcontextlost',e=>{e.preventDefault();},false);
+  c.addEventListener('webglcontextrestored',()=>{T.laySig='';T.gen=-1;if(G&&G.players&&T.on)render();},false);
+  T.scene=new THREE.Scene();
+  T.cam=new THREE.PerspectiveCamera(30,1,1,220);
+  T.phi=T3_CAMS[T3_CAM].phi;
+  T.v3=new THREE.Vector3();T.q=new THREE.Quaternion();T.m4=new THREE.Matrix4();T.s3=new THREE.Vector3(1,1,1);
+  const ax=new THREE.Vector3(1,0,0),ay=new THREE.Vector3(0,1,0),Q=(a,r)=>new THREE.Quaternion().setFromAxisAngle(a,r);
+  T.qs=[0,1,2,3].map(r=>Q(ay,r*Math.PI/2));                                         // 席の向き
+  T.ql=[new THREE.Quaternion(),Q(ax,-Math.PI/2),Q(ay,Math.PI/2).multiply(Q(ax,-Math.PI/2)),Q(ax,Math.PI/2)];   // 0立てる 1表で寝かせる 2表で横向き 3裏で寝かせる
+  // 明かり：上からの主な光（影を落とす）＋全体のやわらかい光＋手前からの弱い光
+  T.scene.add(new THREE.HemisphereLight(0xffffff,0x1c2622,.72));
+  const key=new THREE.DirectionalLight(0xfff0d8,.92);key.position.set(-7,20,9);key.castShadow=true;
+  const sm=R.capabilities.maxTextureSize>=4096?2048:1024;key.shadow.mapSize.set(sm,sm);
+  {const s=key.shadow.camera;s.left=-15;s.right=15;s.top=15;s.bottom=-15;s.near=4;s.far=52;}
+  key.shadow.bias=-.0006;key.shadow.normalBias=.02;key.shadow.radius=2.4;T.scene.add(key);
+  const fill=new THREE.DirectionalLight(0xdfe8ff,.2);fill.position.set(9,9,15);T.scene.add(fill);
+  // 色（卓の色・牌の背は、いまの着せ替えから読む）
+  T.col={ivory:'#f1ebdc',bk:'#54866b',felt:'#234535'};
+  // 布
+  {const S=512,cv=document.createElement('canvas');cv.width=cv.height=S;
+    T.felt={S,cv,ctx:cv.getContext('2d'),tex:new THREE.CanvasTexture(cv)};T.felt.tex.encoding=THREE.sRGBEncoding;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(22.5,22.5),new THREE.MeshStandardMaterial({map:T.felt.tex,roughness:1,metalness:0}));
+    m.rotation.x=-Math.PI/2;m.receiveShadow=true;T.tableG=new THREE.Group();T.tableG.add(m);T.scene.add(T.tableG);}
+  // 枠（角の丸い額ぶち）と、内側の金の線
+  {const O=11+K.RIM,F=11;
+    const rr=(p,h,r)=>{p.moveTo(-h+r,-h);p.lineTo(h-r,-h);p.quadraticCurveTo(h,-h,h,-h+r);p.lineTo(h,h-r);p.quadraticCurveTo(h,h,h-r,h);p.lineTo(-h+r,h);p.quadraticCurveTo(-h,h,-h,h-r);p.lineTo(-h,-h+r);p.quadraticCurveTo(-h,-h,-h+r,-h);return p;};
+    const frame=(ho,ro,hi,ri,depth,bev)=>{const sh=rr(new THREE.Shape(),ho,ro);sh.holes.push(rr(new THREE.Path(),hi,ri));
+      const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:10});g.rotateX(-Math.PI/2);return g;};
+    const rim=new THREE.Mesh(frame(O,1.3,F+.1,.4,1,.1),new THREE.MeshStandardMaterial({color:lin('#34251b'),roughness:.48,metalness:.05}));
+    rim.position.y=-.62;rim.castShadow=true;rim.receiveShadow=true;T.tableG.add(rim);
+    const gold=new THREE.Mesh(frame(F+.3,.55,F+.2,.48,.03,0),new THREE.MeshStandardMaterial({color:lin('#c9a961'),roughness:.35,metalness:.6}));
+    gold.position.y=.465;T.tableG.add(gold);}
+  // 牌
+  t3TileBase();
+  {const W=R.capabilities.maxTextureSize>=2048?2048:1024,cols=8,cw=W/cols,ch=Math.round(cw*1.36),cv=document.createElement('canvas');cv.width=cv.height=W;
+    T.atlas={W,H:W,cols,cw,ch,cv,ctx:cv.getContext('2d'),tex:new THREE.CanvasTexture(cv),seq:0};
+    T.atlas.tex.encoding=THREE.sRGBEncoding;T.atlas.tex.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());}
+  T.mat=new THREE.MeshStandardMaterial({map:T.atlas.tex,vertexColors:true,roughness:.36,metalness:0});
+  T.tiles=new Map();T.pool=[];T.tweens=new Set();T.seenKeys=new Set();
+  // 山（裏向きの牌。まとめて1回で描く）
+  T.wall=new THREE.InstancedMesh(t3Geo(38),T.mat,84);T.wall.count=0;T.wall.castShadow=true;T.wall.frustumCulled=false;T.scene.add(T.wall);
+  // 真ん中の表示（局・残り・点数・手番）
+  {const S=512,cv=document.createElement('canvas');cv.width=cv.height=S;
+    T.con={S,cv,ctx:cv.getContext('2d'),tex:new THREE.CanvasTexture(cv)};T.con.tex.encoding=THREE.sRGBEncoding;T.con.tex.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());
+    const b=new THREE.Mesh(new THREE.BoxGeometry(2*K.CON,.28,2*K.CON),new THREE.MeshStandardMaterial({color:lin('#15191a'),roughness:.42,metalness:.35}));
+    b.position.y=.14;b.castShadow=true;T.scene.add(b);
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(2*K.CON-.22,2*K.CON-.22),new THREE.MeshBasicMaterial({map:T.con.tex,toneMapped:false}));
+    p.rotation.x=-Math.PI/2;p.position.y=.284;T.scene.add(p);}
+  // リーチ棒（席ごとに1本。リーチした席だけ見せる）
+  {const gs=new THREE.BoxGeometry(3.3,.11,.22),ms=new THREE.MeshStandardMaterial({color:lin('#f4f1e8'),roughness:.4}),gd=new THREE.CircleGeometry(.075,16),md=new THREE.MeshBasicMaterial({color:lin('#c23b30')});
+    T.sticks=[0,1,2,3].map(r=>{const g=new THREE.Group();g.rotation.y=r*Math.PI/2;
+      const s=new THREE.Mesh(gs,ms);s.position.set(0,.055,K.STK);s.castShadow=true;g.add(s);
+      const d=new THREE.Mesh(gd,md);d.rotation.x=-Math.PI/2;d.position.set(0,.112,K.STK);g.add(d);
+      g.visible=false;T.scene.add(g);return g;});}
+  // いちばん新しい捨て牌の下に置く、金色の光
+  {const S=128,cv=document.createElement('canvas');cv.width=cv.height=S;const x=cv.getContext('2d'),g=x.createRadialGradient(S/2,S/2,S*.18,S/2,S/2,S*.5);
+    g.addColorStop(0,'rgba(255,226,150,.95)');g.addColorStop(.55,'rgba(255,205,110,.5)');g.addColorStop(1,'rgba(255,200,100,0)');x.fillStyle=g;x.fillRect(0,0,S,S);
+    const tx=new THREE.CanvasTexture(cv);
+    T.glow=new THREE.Mesh(new THREE.PlaneGeometry(1.9,2.3),new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
+    T.glow.visible=false;T.scene.add(T.glow);}
+  T.font=(getComputedStyle(document.body).getPropertyValue('--f-mincho')||'serif').replace(/"/g,"'");
+  t3Reskin();
+}
+/* 牌の形：角を丸めた箱。表（+z）に絵、裏（−z）に背の模様。側面は表側が象牙色・裏側が背の色（頂点の色で塗り分ける）。
+   どの牌も 位置・法線・色 は同じものを使い回し、絵の場所（uv）だけを牌ごとに変える */
+function t3TileBase(){
+  const K=T3K,hx=K.TW/2,hy=K.TH/2,hz=K.TD/2,r=K.R,zs=-hz+K.TD*.4,e=.003;
+  const L={x:[-hx,-hx+r,hx-r,hx],y:[-hy,-hy+r,hy-r,hy],z:[-hz,-hz+r,zs-e,zs+e,hz-r,hz]},H={x:hx,y:hy,z:hz},AX=['x','y','z'];
+  const pos=[],nor=[],zone=[],fuv=[],idx=[];
+  const face=(a,s)=>{
+    const u=a==='x'?'y':a==='y'?'z':'x',v=a==='x'?'z':a==='y'?'x':'y',Lu=L[u],Lv=L[v],base=pos.length/3;
+    for(const cv of Lv)for(const cu of Lu){
+      const p={};p[a]=s*H[a];p[u]=cu;p[v]=cv;
+      const q={},n={};let len=0;
+      for(const k of AX){const m=H[k]-r;q[k]=Math.max(-m,Math.min(m,p[k]));n[k]=p[k]-q[k];len+=n[k]*n[k];}
+      len=Math.sqrt(len)||1;
+      const P=AX.map(k=>q[k]+n[k]/len*r);
+      pos.push(P[0],P[1],P[2]);nor.push(n.x/len,n.y/len,n.z/len);
+      if(a==='z'){zone.push(2);if(s>0)fuv.push((P[0]+hx)/K.TW,(P[1]+hy)/K.TH,0);else fuv.push((hx-P[0])/K.TW,(P[1]+hy)/K.TH,1);}
+      else{zone.push(p.z>=zs?0:1);fuv.push(.5,.5,2);}
+    }
+    const nu=Lu.length,nv=Lv.length;
+    for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const A=base+j*nu+i,B=A+1,C=A+nu,D=C+1;if(s>0)idx.push(A,B,D,A,D,C);else idx.push(A,D,B,A,C,D);}
+  };
+  for(const a of AX){face(a,1);face(a,-1);}
+  T3D.tg={pos:new THREE.Float32BufferAttribute(pos,3),nor:new THREE.Float32BufferAttribute(nor,3),col:new THREE.Float32BufferAttribute(new Float32Array(zone.length*3),3),
+    idx:new THREE.Uint16BufferAttribute(idx,1),zone,fuv,geo:{}};
+}
+/* 絵の一覧（アトラス）の番号：0-33 ふつうの牌、34-36 赤5（萬・筒・索）、37 背、38 絵なし、39 白（側面用） */
+const t3Ft=t=>(t==null||t<0)?38:(isRed(t)?34+((nt(t)/9)|0):nt(t));
+function t3Geo(ft){
+  const T=T3D,g=T.tg,A=T.atlas;if(g.geo[ft])return g.geo[ft];
+  const n=g.zone.length,uv=new Float32Array(n*2),IN=6*A.W/2048;
+  for(let i=0;i<n;i++){const id=g.fuv[i*3+2],c=id===0?ft:id===1?37:39,u=g.fuv[i*3],v=g.fuv[i*3+1];
+    const cx=(c%A.cols)*A.cw,cy=Math.floor(c/A.cols)*A.ch;
+    uv[i*2]=(cx+IN+u*(A.cw-2*IN))/A.W;uv[i*2+1]=1-(cy+IN+(1-v)*(A.ch-2*IN))/A.H;}
+  const G_=new THREE.BufferGeometry();G_.setAttribute('position',g.pos);G_.setAttribute('normal',g.nor);G_.setAttribute('color',g.col);G_.setAttribute('uv',new THREE.BufferAttribute(uv,2));G_.setIndex(g.idx);
+  G_.boundingSphere=new THREE.Sphere(new THREE.Vector3(),.95);
+  return g.geo[ft]=G_;
+}
+function t3SkinSig(){const cs=getComputedStyle(document.body);return [cs.getPropertyValue('--felt'),cs.getPropertyValue('--bk1'),cs.getPropertyValue('--bkp'),document.body.classList.contains('tile-hc')?1:0].join('|').replace(/\s/g,'');}
+/* 着せ替え（卓の色・牌の背）と「牌をくっきり」に合わせて、色と絵を作り直す */
+function t3Reskin(){
+  const T=T3D,cs=getComputedStyle(document.body),cv=n=>cs.getPropertyValue(n).trim();
+  T.skinSig=t3SkinSig();
+  const hc=document.body.classList.contains('tile-hc');
+  T.col={ivory:hc?'#fbf8f0':'#f1ebdc',bk:cv('--bk1')||'#54866b',bkp:cv('--bkp')||'#c9a961',felt:cv('--felt')||'#234535',man:cv('--man')||'#b8392e',hc};
+  {const g=T.tg,a=g.col.array,iv=new THREE.Color(T.col.ivory).convertSRGBToLinear(),bk=new THREE.Color(T.col.bk).convertSRGBToLinear();
+    for(let i=0;i<g.zone.length;i++){const z=g.zone[i],c=z===0?iv:z===1?bk:null;a[i*3]=c?c.r:1;a[i*3+1]=c?c.g:1;a[i*3+2]=c?c.b:1;}
+    g.col.needsUpdate=true;}
+  {const F=T.felt,x=F.ctx,S=F.S;x.fillStyle=T.col.felt;x.fillRect(0,0,S,S);
+    const g=x.createRadialGradient(S/2,S/2,S*.06,S/2,S/2,S*.72);g.addColorStop(0,'rgba(255,255,255,.15)');g.addColorStop(.55,'rgba(255,255,255,.03)');g.addColorStop(1,'rgba(0,0,0,.24)');x.fillStyle=g;x.fillRect(0,0,S,S);
+    const im=x.getImageData(0,0,S,S),d=im.data;let s=12345;
+    for(let i=0;i<d.length;i+=4){s=(s*1103515245+12345)&0x7fffffff;const n=((s>>16)&255)/255*12-6;d[i]+=n;d[i+1]+=n;d[i+2]+=n;}
+    x.putImageData(im,0,0);F.tex.needsUpdate=true;}
+  t3Paint();
+  T.conSig='';
+}
+/* 牌の絵の一覧を描く。絵は平面の卓と同じ SVG（faceSVG）を1枚の画像にまとめて写す。写せるまで（と、写せない環境で）は文字だけの牌を出す */
+function t3Paint(){
+  const T=T3D,A=T.atlas,C=T.col,cell=c=>[(c%A.cols)*A.cw,Math.floor(c/A.cols)*A.ch],pad=Math.ceil(6*A.W/2048);
+  const bg=x=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,A.W,A.H);x.fillStyle=C.ivory;x.fillRect(0,0,A.W,A.H);
+    let p=cell(37);x.fillStyle=C.bk;x.fillRect(p[0]-pad,p[1]-pad,A.cw+2*pad,A.ch+2*pad);   // 背の色は、となりのマスの縁（使わない所）まで塗っておく
+    p=cell(39);x.fillStyle='#fff';x.fillRect(p[0]+pad,p[1]+pad,A.cw-2*pad,A.ch-2*pad);};
+  const plain=x=>{x.textAlign='center';x.textBaseline='middle';
+    for(let c=0;c<37;c++){const t=c<34?c:[4,13,22][c-34],[cx,cy]=cell(c),red=c>=34;
+      x.fillStyle=red?'#d0342c':t<9?C.man:t<18?'#2a63a8':t<27?'#2b7d52':(t===32?'#2b7d52':t===33?'#b8392e':'#2a2e2c');
+      if(t<27){x.font='800 '+Math.round(A.ch*.36)+'px '+T.font;x.fillText(t<9?KAN_NUM[t]:String(t%9+1),cx+A.cw/2,cy+A.ch*.3);x.fillText(SUITJ[(t/9)|0],cx+A.cw/2,cy+A.ch*.7);}
+      else if(t!==31){x.font='800 '+Math.round(A.ch*.5)+'px '+T.font;x.fillText(HON[t-27],cx+A.cw/2,cy+A.ch*.52);}}};
+  bg(A.ctx);plain(A.ctx);A.tex.needsUpdate=true;
+  const fix=s=>s.replace(/var\(--man\)/g,C.man).replace(/var\(--f-mincho\)/g,T.font).replace(/var\(--bkp\)/g,C.bkp);
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${A.W}" height="${A.H}" viewBox="0 0 ${A.W} ${A.H}">`;
+  for(let c=0;c<37;c++){const t=c<34?c:[4.5,13.5,22.5][c-34],[cx,cy]=cell(c);
+    s+=fix(faceSVG(t)).replace('<svg class="face"',`<svg x="${cx+A.cw*.07}" y="${cy+A.ch*.07}" width="${A.cw*.86}" height="${A.ch*.86}"`);}
+  {const [cx,cy]=cell(37);s+=fix(backSVG()).replace('<svg class="bk"',`<svg x="${cx}" y="${cy}" width="${A.cw}" height="${A.ch}" opacity=".8"`);}
+  s+='</svg>';
+  const im=new Image(),seq=++A.seq;
+  im.onload=()=>{if(seq!==A.seq)return;
+    try{bg(A.ctx);if(C.hc&&'filter' in A.ctx)A.ctx.filter='contrast(1.3) saturate(1.2)';A.ctx.drawImage(im,0,0,A.W,A.H);if('filter' in A.ctx)A.ctx.filter='none';
+      A.ctx.getImageData(0,0,1,1);   // 画像を写したキャンバスが読めなくなる環境では、ここで分かる
+      A.tex.needsUpdate=true;t3Invalidate();}
+    catch(e){const cv=document.createElement('canvas');cv.width=cv.height=A.W;A.cv=cv;A.ctx=cv.getContext('2d');bg(A.ctx);plain(A.ctx);A.tex.image=cv;A.tex.needsUpdate=true;t3Invalidate();}};
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+}
+
+/* ---------- カメラと画面の割り振り ---------- */
+/* 卓が「使ってよい範囲」（T.safe）にちょうど入る距離を探し、その範囲の中に寄せる（寄せるのはレンズをずらす方法。見え方はゆがまない） */
+function t3Fit(){
+  const T=T3D,K=T3K,cam=T.cam,W=T.W,H=T.H,S=T.safe,tz=-.6,O=K.FELT+K.RIM,v=T.v3;
+  const phi=Math.min(80,T.phi+clampN((S.h/Math.max(1,S.w)-1)*32,0,22))*Math.PI/180;   // 縦長の画面では少し上から見る（卓の大きさは横幅で決まるので、上下の空きを卓に使う）
+  const hs=K.HAND+.4;   // 広い卓は枠まで入れる。狭い卓は手牌・鳴いた組まで（枠は画面の外に出てもよい）
+  const pts=T.fitPts||(T.fitPts=(K.full?[[-O,.48,-O],[O,.48,-O],[-O,.48,K.NEAR],[O,.48,K.NEAR],[-O,.48,3],[O,.48,3],[-7,K.TH+.12,-K.HAND],[7,K.TH+.12,-K.HAND],[0,0,K.NEAR]]
+    :[[-7.4,K.TH+.12,-K.HAND],[7.4,K.TH+.12,-K.HAND],[-hs,K.TH,-7.4],[hs,K.TH,-7.4],[-hs,0,K.NEAR],[hs,0,K.NEAR],[0,0,K.NEAR],[-K.MELDX-.1,.4,-K.MELD-.7],[K.MELDX+.1,.4,-K.MELD-.7]]).map(p=>new THREE.Vector3(p[0],p[1],p[2])));
+  cam.aspect=W/H;cam.clearViewOffset();
+  const box=d=>{cam.position.set(0,Math.sin(phi)*d,tz+Math.cos(phi)*d);cam.lookAt(0,0,tz);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    for(const p of pts){v.copy(p).project(cam);const x=(v.x+1)/2*W,y=(1-v.y)/2*H;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+    return {x0,x1,y0,y1};};
+  let lo=14,hi=160,bb;
+  for(let i=0;i<24;i++){const d=(lo+hi)/2;bb=box(d);if(bb.x1-bb.x0<=S.w&&bb.y1-bb.y0<=S.h)hi=d;else lo=d;}
+  bb=box(hi);
+  const dx=S.x+S.w/2-(bb.x0+bb.x1)/2,dy=S.y+(S.h-(bb.y1-bb.y0))*.6-bb.y0;
+  cam.setViewOffset(W,H,-dx,-dy,W,H);cam.updateProjectionMatrix();
+  T.bb={x0:bb.x0+dx,x1:bb.x1+dx,y0:bb.y0+dy,y1:bb.y1+dy};
+}
+/* 画面の大きさ・手牌の帯の高さ・案内の有無が変わった時だけ、描く大きさとカメラを合わせ直す */
+function t3Layout(force){
+  const T=T3D,W=document.documentElement.clientWidth||innerWidth,H=innerHeight,sa=safeInsets(),v=LAY.v||{};
+  const barH=v.barH||70,fs=v.fs||12,land=W>=H*1.1;
+  const beg=document.getElementById('begChk'),guideOn=!!(G&&!G.tutorial&&((beg&&beg.checked)||HIDE));
+  const rc=s=>{const e=document.querySelector(s);return e?e.getBoundingClientRect():{bottom:0,right:0,left:W};};
+  const tl=rc('.corner.tl'),tr=rc('.corner.tr'),plateH=Math.round(fs*1.45+12);
+  const sig=[W,H,barH,fs,guideOn?1:0,T.phi,Math.round(tl.bottom),Math.round(tr.bottom),sa.l,sa.r,sa.t,window.devicePixelRatio||1].join('|');
+  if(!force&&sig===T.laySig)return false;
+  T.laySig=sig;T.W=W;T.H=H;T.sa=sa;T.barH=barH;T.fs=fs;
+  T.R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));T.R.setSize(W,H,false);
+  const top=land?sa.t+plateH+4:Math.max(tl.bottom,tr.bottom)+plateH*2+14;
+  const fitAll=full=>{
+    t3Dims(full);T.safe={x:sa.l+2,y:top,w:W-sa.l-sa.r-4,h:Math.max(80,H-barH-4-top)};t3Fit();
+    // 案内の置き場所：卓の左に十分な余白があればそこ（gut）。無ければ、卓と手牌の間に帯を取る（band）
+    T.gmode=(land&&T.bb.x0-sa.l>=150)?'gut':'band';T.bandH=0;
+    if(T.gmode==='band'&&guideOn){T.bandH=Math.round(3*fs*1.42+14);T.safe.h=Math.max(80,T.safe.h-T.bandH-4);t3Fit();}
+    const a=T.v3.set(0,0,2).project(T.cam).x,b=T.v3.set(1,0,2).project(T.cam).x;return (b-a)/2*W;};   // 牌1枚の幅が画面で何pxか
+  if(fitAll(true)<27)fitAll(false);
+  return true;
+}
+/* 名札（DOM）と案内の枠を、いまのカメラに合わせて置く */
+function t3Hud(){
+  const T=T3D,K=T3K,S=T.safe,sa=T.sa,W=T.W,O=K.FELT+K.RIM;
+  const P=(x,y,z)=>{T.v3.set(x,y,z).project(T.cam);return {x:(T.v3.x+1)/2*T.W,y:(1-T.v3.y)/2*T.H};};
+  const el=id=>document.getElementById(id);
+  const put=(e,x,y)=>{e.style.setProperty('--t3x',Math.round(x)+'px');e.style.setProperty('--t3y',Math.round(y)+'px');return {x,y,w:e.offsetWidth,h:e.offsetHeight};};
+  const xmax=e=>W-sa.r-2-e.offsetWidth,rb=q=>{const e=document.querySelector(q);return e?e.getBoundingClientRect().bottom:0;};
+  const ctr=el('center'),g=el('guide'),ms=el('mystat'),gOn=!!g&&g.style.display!=='none',mOn=!!ms&&!ms.hidden;
+  const mode=T.gmode==='gut'?'gut':(gOn?'band':'chip'),gw=mode==='gut'?Math.round(clampN(T.bb.x0-sa.l-14,150,300)):0,tableBottom=T.H-T.barH;
+  const cornerB=Math.max(rb('.corner.tl'),rb('.corner.tr'))+5;
+  const e1=el('seat1'),e2=el('seat2'),e3=el('seat3'),a1=P(O+.2,.4,-1.2),a2=P(0,K.TH+.3,-K.HAND),a3=P(-O-.2,.4,-1.2);
+  const rowH=Math.max(e1.offsetHeight,e3.offsetHeight),over=Math.max(a1.x+6+e1.offsetWidth-(W-sa.r-2),sa.l+2-(a3.x-6-e3.offsetWidth));   // 左右の名札が卓の外にはみ出す量
+  let s3;
+  if(over>14&&T.bb.y0-cornerB>=rowH+e2.offsetHeight+12){
+    // 縦画面など、卓の左右に余白が無い時：3人の名札を卓の上に並べる（左・右は卓のすぐ上の両端、対面はその上の中央）。河に重ねない
+    const y=T.bb.y0-rowH-5;
+    s3=put(e3,sa.l+2,y);put(e1,xmax(e1),y);
+    put(e2,clampN(a2.x-e2.offsetWidth/2,sa.l+2,xmax(e2)),y-e2.offsetHeight-5);
+  }else{
+    put(e2,clampN(a2.x-e2.offsetWidth/2,sa.l+2,xmax(e2)),Math.max(sa.t+2,a2.y-e2.offsetHeight-3));                 // 対面：手牌の上
+    put(e1,Math.min(a1.x+6,xmax(e1)),Math.max(a1.y-e1.offsetHeight/2,rb('.corner.tr')+5));                      // 右：卓の外（入らなければ卓の端に重ねる）。右上のボタンの下
+    s3=put(e3,Math.max(a3.x-6-e3.offsetWidth,sa.l+2),Math.max(a3.y-e3.offsetHeight/2,rb('.corner.tl')+5));      // 左
+  }
+  if(!ctr)return;
+  ctr.classList.toggle('t3empty',!gOn&&!mOn);
+  const st=ctr.style,e0=el('seat0'),h0=e0.offsetHeight;
+  ['gut','band','chip'].forEach(k=>ctr.classList.toggle('t3-'+k,k===mode));
+  st.setProperty('--t3gx',(sa.l+4)+'px');
+  if(mode==='gut'){
+    // 卓の左の余白：下に案内の枠、そのすぐ上に自分の名札（河に重ならないように、卓の外に置く）
+    st.setProperty('--t3gw',gw+'px');st.setProperty('--t3gb','6px');st.setProperty('--t3gh',Math.round(Math.max(60,tableBottom-6-(s3.y+s3.h+8)-(h0+6)))+'px');
+    if(gOn)try{fitGuide();}catch(e){}
+    const top=(gOn||mOn)?ctr.getBoundingClientRect().top:tableBottom-2;
+    put(e0,sa.l+4,top-h0-5);
+  }else{
+    const a=P(-O+.5,0,K.NEAR),s0=put(e0,clampN(a.x,sa.l+2,xmax(e0)),Math.min(S.y+S.h-h0-3,T.bb.y1+6));                                                                         // 自分：卓の手前の左
+    if(mode==='band'){st.setProperty('--t3gw',Math.round(W-sa.l-sa.r-8)+'px');st.setProperty('--t3gb','4px');st.setProperty('--t3gh',T.bandH+'px');}
+    else{st.setProperty('--t3gw',Math.round(Math.min(340,W-sa.l-sa.r-8))+'px');st.setProperty('--t3gb',Math.round(tableBottom-s0.y+5)+'px');st.setProperty('--t3gh','none');}
+    if(gOn)try{fitGuide();}catch(e){}
+  }
+}
+function t3SetCam(name,anim){
+  const T=T3D;if(!T3_CAMS[name])return;T3_CAM=name;lsSet('mjT3Cam',name);
+  if(!T.ready)return;
+  const to=T3_CAMS[name].phi;
+  if(anim&&T.on){T.camAnim={from:T.phi,to,t0:performance.now(),dur:560};t3Invalidate();}
+  else{T.phi=to;T.camAnim=null;T.laySig='';if(T.on&&G&&G.players)render();}
+}
+
+/* ---------- 描画 ---------- */
+function t3Invalidate(){const T=T3D;if(T.ready&&T.on&&!T.raf)T.raf=requestAnimationFrame(t3Frame);}
+function t3Frame(now){
+  const T=T3D;T.raf=0;if(!T.on)return;
+  let busy=false;
+  try{
+    for(const o of T.tweens){const w=o.tw;let k=(now-w.t0)/w.dur;if(k<0)k=0;if(k>1)k=1;const e=1-Math.pow(1-k,3);
+      o.m.position.lerpVectors(w.p0,w.p1,e);if(w.arc)o.m.position.y+=Math.sin(Math.PI*k)*w.arc;
+      o.m.quaternion.copy(w.q0).slerp(w.q1,e);
+      if(k>=1){o.tw=null;T.tweens.delete(o);}else busy=true;}
+    if(T.camAnim){const a=T.camAnim;let k=(now-a.t0)/a.dur;if(k<0)k=0;if(k>1)k=1;const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+      T.phi=a.from+(a.to-a.from)*e;t3Fit();t3Hud();
+      if(k>=1){T.camAnim=null;T.phi=a.to;t3Layout(true);t3Hud();}else busy=true;}
+    T.R.render(T.scene,T.cam);
+  }catch(e){t3Fail(e);return;}
+  if(busy)T.raf=requestAnimationFrame(t3Frame);
+}
+/* 牌を1枚置く。r: 席（画面の下=0・右=1・上=2・左=3）、(lx,ly,lz): その席から見た場所、rot: 0立てる 1表で寝かせる 2表で横向き 3裏で寝かせる。
+   sp を渡すと、新しく出てきた牌はそこから飛んでくる */
+function t3Put(key,ft,r,lx,ly,lz,rot,sp,sc){
+  const T=T3D,a=r*Math.PI/2,c=Math.cos(a),s=Math.sin(a),wx=lx*c+lz*s,wz=-lx*s+lz*c;
+  T.seenKeys.add(key);
+  const q=T.q.copy(T.qs[r]).multiply(T.ql[rot]);
+  let o=T.tiles.get(key),born=false;
+  if(!o){born=true;let m=T.pool.pop();if(!m){m=new THREE.Mesh(t3Geo(ft),T.mat);m.castShadow=true;}
+    o={m,ft:-1,tw:null,tx:NaN,ty:0,tz:0,rk:-1};T.tiles.set(key,o);T.scene.add(m);
+    if(sp&&!T.snap){m.position.set(sp.x,sp.y,sp.z);m.quaternion.copy(sp.q||q);}}
+  if(o.ft!==ft){o.ft=ft;o.m.geometry=t3Geo(ft);}
+  o.m.scale.setScalar(sc||1);
+  const rk=r*4+rot;
+  if(o.tx!==wx||o.ty!==ly||o.tz!==wz||o.rk!==rk){
+    o.tx=wx;o.ty=ly;o.tz=wz;o.rk=rk;
+    if(T.snap||(born&&!sp)){o.m.position.set(wx,ly,wz);o.m.quaternion.copy(q);if(o.tw){o.tw=null;T.tweens.delete(o);}}
+    else{o.tw={p0:o.m.position.clone(),q0:o.m.quaternion.clone(),p1:new THREE.Vector3(wx,ly,wz),q1:q.clone(),t0:performance.now(),dur:(born&&sp&&sp.dur)||170,arc:(born&&sp&&sp.arc)||0};T.tweens.add(o);}
+  }
+  return o;
+}
+/* その席から見た場所を、卓全体の座標に直す（飛んでくる牌の出発点に使う） */
+function t3From(r,lx,ly,lz,rot,dur,arc){const a=r*Math.PI/2,c=Math.cos(a),s=Math.sin(a);return {x:lx*c+lz*s,y:ly,z:-lx*s+lz*c,q:T3D.qs[r].clone().multiply(T3D.ql[rot]),dur,arc};}
+/* 画面の上の点（自分の手牌の牌）から、卓の手前の端あたりの場所を求める */
+function t3FromScreen(sx,sy,dur,arc){
+  const T=T3D,K=T3K,v=T.v3.set(sx/T.W*2-1,1-sy/T.H*2,.5).unproject(T.cam),cp=T.cam.position,dz=v.z-cp.z;
+  if(Math.abs(dz)<1e-6)return t3From(0,0,.8,K.NEAR+1.2,0,dur,arc);
+  const t=(K.NEAR+1.4-cp.z)/dz;
+  return {x:clampN(cp.x+(v.x-cp.x)*t,-K.FELT,K.FELT),y:Math.max(.7,cp.y+(v.y-cp.y)*t),z:K.NEAR+1.4,q:T.qs[0].clone(),dur,arc};
+}
+function t3Sync(){
+  const T=T3D,K=T3K;if(!T.on||!G||!G.players)return;
+  if(t3SkinSig()!==T.skinSig)t3Reskin();
+  const laid=t3Layout(false);
+  T.snap=T.gen!==G.gen||T.view!==VIEW;T.gen=G.gen;T.view=VIEW;
+  const fast=SPEED==='fast',flyMs=fast?170:250;
+  const L=G.lastDiscard,fresh=!T.snap&&!!L&&(G.discN||0)!==T.discN;T.discN=G.discN||0;
+  T.seenKeys.clear();
+  let glowAt=null;
+  for(let pid=0;pid<4;pid++){
+    const p=G.players[pid],r=relSeat(pid);if(!p||!Array.isArray(p.hand))continue;
+    // 鳴いた組の並び（右端から）。自分の分は手牌の横に DOM で出ているので、卓には置かない
+    let xr=K.MELDX;const meldTiles=[];
+    if(r!==0)p.melds.forEach((m,mi)=>{
+      const ts=expandMeld(m).slice(),k=ts.length;let side=-1;
+      if(!m.concealed&&m.from!=null){const rel=(m.from-pid+4)%4;
+        if(m.t==='seq'){const ci=ts.findIndex(t=>nt(t)===nt(m.called));if(ci>0){const c=ts.splice(ci,1)[0];ts.unshift(c);}side=0;}
+        else side=rel===3?0:(rel===2?1:k-1);}
+      let w=0;ts.forEach((t,i)=>{w+=(i===side?K.TH:K.TW)+.03;});
+      let cx=xr-w;
+      ts.forEach((t,i)=>{const sd=i===side,tw=sd?K.TH:K.TW,back=m.concealed&&m.kan&&(i===0||i===k-1);
+        meldTiles.push(['m'+pid+':'+mi+':'+i,back?38:t3Ft(t),cx+tw/2,K.MELD+(sd?(K.TH-K.TW)/2:0),back?3:(sd?2:1)]);cx+=tw+.03;});
+      xr-=w+.2;});
+    // 手牌の並び（相手だけ。左から立てて並べ、引いた牌は少し離す。鳴いた組に当たるなら左へ寄せる）
+    const won=G.over&&Array.isArray(G._winners)&&G._winners.includes(pid);
+    const n=p.hand.length,drew=!G.over&&G.turn===pid&&G.phase==='discard'&&p.drawn>=0,nb=drew?n-1:n;
+    let x0=-6.24;{const right=x0+(nb-1)*K.TP+(drew?K.TP+.4:0)+.5;if(right>xr-.25)x0-=right-(xr-.25);}
+    const xDraw=x0+nb*K.TP+.4;
+    // 河：6枚ずつ3段（3段目は続けて並べる）。鳴かれた牌は河から無くなる。リーチの宣言牌は横向き
+    const list=[];p.discards.forEach((d,i)=>{if(typeof d!=='object')list.push({t:d,i});});
+    const ri=(p.riichi&&p.riichiIdx>=0)?list.findIndex(e=>e.i>=p.riichiIdx):-1;
+    const rows=[[],[],[]];list.forEach((e,k)=>{e.k=k;rows[Math.min(2,Math.floor(k/6))].push(e);});
+    rows.forEach((row,rw)=>{
+      let need=0;row.forEach(e=>{need+=(e.k===ri?K.TH:K.TW)+.04;});
+      const sc=Math.min(1,10.7/Math.max(need,.01));let cx=-3.12;
+      row.forEach(e=>{const sd=e.k===ri,w=(sd?K.TH:K.TW)*sc,x=cx+w/2,z=K.RV+rw*K.RVP+(sd?K.TH-K.TW/2:K.TH/2);cx+=w+.04*sc;
+        let sp=null;
+        if(fresh&&L.pid===pid&&e.i===p.discards.length-1){
+          if(r===0){const s=T.src&&performance.now()-T.src.t<500?T.src:null;sp=s?t3FromScreen(s.x,s.y,flyMs,.5):t3From(0,0,.8,K.NEAR+1.2,0,flyMs,.5);}
+          else sp=t3From(r,xDraw,K.TH/2+.1,K.HAND,0,flyMs,.9);}
+        t3Put('r'+pid+':'+e.i,t3Ft(e.t),r,x,K.TD/2*sc,z,sd?2:1,sp,sc);
+        if(L&&L.pid===pid&&e.i===p.discards.length-1)glowAt={r,x,z,sd};});
+    });
+    if(r!==0){
+      for(let i=0;i<n;i++){const d=drew&&i===n-1,x=x0+i*K.TP+(d?.4:0);
+        if(won)t3Put('h'+pid+':'+i,t3Ft(p.hand[i]),r,x,K.TD/2,K.HAND,1,null);                                   // あがった人の手は、表にして倒す
+        else t3Put('h'+pid+':'+i,38,r,x,K.TH/2,K.HAND,0,d?t3From(r,x,K.TH/2+.7,K.HAND-.5,0,fast?110:170,0):null);}
+      const from=t3From(r,0,1.1,K.HAND-.3,1,fast?150:230,.3);
+      meldTiles.forEach(m=>t3Put(m[0],m[1],r,m[2],K.TD/2,m[3],m[4],from));
+    }
+    T.sticks[r].visible=!!p.riichi;
+  }
+  t3Wall();
+  for(const [key,o] of T.tiles){if(T.seenKeys.has(key))continue;T.scene.remove(o.m);if(o.tw)T.tweens.delete(o);o.tw=null;T.pool.push(o.m);T.tiles.delete(key);}
+  // 新しい捨て牌の光
+  if(glowAt){const a=glowAt.r*Math.PI/2,c=Math.cos(a),s=Math.sin(a);T.glow.position.set(glowAt.x*c+glowAt.z*s,.014,-glowAt.x*s+glowAt.z*c);
+    T.glow.quaternion.copy(T.qs[glowAt.r]).multiply(T.ql[glowAt.sd?2:1]);T.glow.visible=true;}
+  else T.glow.visible=false;
+  t3Console();
+  t3Hud();
+  T.snap=false;
+  t3Invalidate();
+}
+/* 山。配り終えた所から残りを並べる：引くたびに前から減り、カンのたびに後ろ（嶺上）から減る。ドラ表示は表にして置く。
+   どこから取り始めるか（さいころの目）は、局ごとに決まった値にする（描き直しても同じ場所になるように） */
+function t3Wall(){
+  const T=T3D,K=T3K;
+  if(!K.full){if(T.wall.count){T.wall.count=0;}T.wallSig='';return;}
+  const kans=G.players.reduce((a,p)=>a+(p.melds||[]).filter(m=>m.kan).length,0);
+  const d=clampN(70-kans-G.wall.length,0,70),dice=2+((G.roundWind*7+G.dealer*13+(G.honba||0)*5)%11),di=G.doraInd||[];
+  const sig=[d,kans,di.join(','),G.dealer,dice,VIEW,G.gen].join('|');
+  if(sig!==T.wallSig){T.wallSig=sig;
+    const wb=(G.dealer+dice-1)%4;   // 取り始める山の持ち主（親から反時計回りに数える）
+    const at=(i,top)=>{const q=(dice+i)%68,w=Math.floor(q/17),j=q%17;return {r:relSeat((wb-w+4)%4),x:8.8-j,y:K.TD*(top?1.5:.5),z:K.WALL+K.TH/2};};
+    let nI=0;const skip=new Set();T.doraPos=[];
+    di.forEach((t,i)=>{if(i>4)return;skip.add((65-i)+':1');T.doraPos.push([t,at(65-i,true)]);});
+    for(let i=26;i<68;i++)for(let top=1;top>=0;top--){
+      const ord=(i<=60?(i-26):(67-i))*2+(1-top);
+      if(i<=60?ord<d:ord<kans)continue;
+      if(skip.has(i+':'+top))continue;
+      const a=at(i,top),ang=a.r*Math.PI/2,c=Math.cos(ang),s=Math.sin(ang);
+      T.v3.set(a.x*c+a.z*s,a.y,-a.x*s+a.z*c);T.q.copy(T.qs[a.r]).multiply(T.ql[3]);
+      T.m4.compose(T.v3,T.q,T.s3);T.wall.setMatrixAt(nI++,T.m4);}
+    T.wall.count=nI;T.wall.instanceMatrix.needsUpdate=true;
+  }
+  (T.doraPos||[]).forEach((e,i)=>t3Put('dora'+i,t3Ft(e[0]),e[1].r,e[1].x,e[1].y,e[1].z,1,null));
+}
+/* 真ん中の表示：局・本場・供託・残り、4人の風と点数（それぞれの席から読める向き）、親は赤、手番の側が光る */
+function t3Console(){
+  const T=T3D,P=G.players;
+  const sig=[G.roundWind,G.dealer,G.honba||0,G.riichiSticks||0,G.wall.length,G.over?-1:G.turn,VIEW].concat(P.map(p=>p.score+':'+p.seatWind+':'+(p.isDealer?1:0))).join('|');
+  if(sig===T.conSig)return;T.conSig=sig;
+  const x=T.con.ctx,S=T.con.S,c=S/2;
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.lineTo(X+w-r,Y);x.quadraticCurveTo(X+w,Y,X+w,Y+r);x.lineTo(X+w,Y+h-r);x.quadraticCurveTo(X+w,Y+h,X+w-r,Y+h);x.lineTo(X+r,Y+h);x.quadraticCurveTo(X,Y+h,X,Y+h-r);x.lineTo(X,Y+r);x.quadraticCurveTo(X,Y,X+r,Y);x.closePath();};
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,S,S);
+  x.fillStyle='#0b100e';x.fillRect(0,0,S,S);
+  x.strokeStyle='rgba(201,169,97,.5)';x.lineWidth=4;rr(9,9,S-18,S-18,26);x.stroke();
+  x.textAlign='center';x.textBaseline='middle';
+  x.fillStyle='#e3cd97';x.font='800 92px '+T.font;x.fillText(WINDS[G.roundWind]+(G.dealer+1)+'局',c,c-30);
+  x.fillStyle='#7fd0bb';x.font='700 40px sans-serif';x.fillText('残り '+G.wall.length,c,c+44);
+  x.fillStyle='#aab1a9';x.font='600 25px sans-serif';x.fillText((G.honba||0)+'本場  供託'+(G.riichiSticks||0),c,c+86);
+  for(let pid=0;pid<4;pid++){const p=P[pid],turn=G.turn===pid&&!G.over;
+    x.save();x.translate(c,c);x.rotate(-relSeat(pid)*Math.PI/2);
+    if(turn){x.fillStyle='#f0d68f';x.shadowColor='rgba(255,214,120,.9)';x.shadowBlur=18;rr(-140,228,280,10,5);x.fill();x.shadowBlur=0;}
+    x.fillStyle=p.isDealer?'#b8392e':'rgba(255,255,255,.14)';rr(-128,150,56,56,11);x.fill();
+    x.fillStyle='#fff';x.font='800 40px '+T.font;x.textAlign='center';x.fillText(WINDS[p.seatWind],-100,180);
+    x.fillStyle=turn?'#ffe9b0':'#e3cd97';x.font='700 54px ui-monospace,Menlo,Consolas,monospace';x.textAlign='left';x.fillText(String(p.score),-62,181);
+    x.restore();}
+  T.con.tex.needsUpdate=true;
+}
+
+/* ---------- つなぎ込み ---------- */
+{const _render=render;
+  render=function(){
+    t3Mode();
+    const v=_render.apply(this,arguments);
+    if(T3D.on){try{t3Sync();}catch(e){t3Fail(e);}}
+    return v;};}
+{const _src=srcRectFor;   // 自分が捨てた牌の、画面の上の場所を覚えておく（立体の卓で、そこから飛ばす）
+  srcRectFor=function(pid,idx){const r=_src(pid,idx);T3D.src=(r&&pid===VIEW)?{x:r.left+r.width/2,y:r.top+r.height/2,t:performance.now()}:null;return r;};}
+{const _skin=applySkin,_look=applyLook,re=()=>{if(T3D.on&&t3SkinSig()!==T3D.skinSig){try{t3Reskin();t3Invalidate();}catch(e){t3Fail(e);}}};   // 着せ替え・「牌をくっきり」を変えたら、すぐ立体の卓にも映す
+  applySkin=function(){const v=_skin.apply(this,arguments);re();return v;};
+  applyLook=function(){const v=_look.apply(this,arguments);re();return v;};}
+window.addEventListener('resize',()=>{if(T3D.on)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(T3D.on&&G&&G.players){try{if(t3Layout(false)){t3Hud();t3Invalidate();}}catch(e){t3Fail(e);}}}));});
+document.getElementById('begChk').addEventListener('change',()=>{if(T3D.on)setTimeout(()=>{if(T3D.on&&G&&G.players){try{if(t3Layout(false))t3Invalidate();t3Hud();}catch(e){t3Fail(e);}}},0);});
+document.getElementById('t3View').onclick=()=>{const o=Object.keys(T3_CAMS),nx=o[(o.indexOf(T3_CAM)+1)%o.length];t3SetCam(nx,true);try{sfx.select();}catch(e){}toast('視点：'+T3_CAMS[nx].t,900);};
+if(T3_ON)t3Load();
 
 /* ===== 撮影用の場面（?shot=home|table|result|story|records）。App Store のスクリーンショットを tools/screenshots.sh で撮るためのもの。
    &demo=1 を付けると見栄えのする記録をこの端末に書き込む（撮影用の空のプロファイルでだけ使う） ===== */

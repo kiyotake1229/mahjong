@@ -1,8 +1,18 @@
 {
-  "next_no": 56,
-  "total": 54,
-  "generated_at": "2026-12-15T11:20:03.395713",
+  "next_no": 57,
+  "total": 55,
+  "generated_at": "2026-12-15T15:30:06.386035",
   "documents": [
+    {
+      "no": 56,
+      "date": "2026-12-15",
+      "type": "NEW",
+      "category": "APP",
+      "title": "立体の卓",
+      "filename": "20261215_NEW_0056_APP_立体の卓.md",
+      "extension": "md",
+      "summary": "「3Dちっくな麻雀にできる？」という相談に、CSS で奥行きを付ける案（A）と、three.js で本当に立体にする案（B）を出し、B で進めることになった。"
+    },
     {
       "no": 55,
       "date": "2026-12-15",

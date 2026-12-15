@@ -4,13 +4,15 @@
  *   node tools/soak.js [分] [同時に回す卓の数]   （既定 5分・4卓。puppeteer-core は tools/screenshots.sh と同じ場所 ~/.cache/sui-shots に入っている前提）
  *   手元の Google Chrome を裏で動かし、自由対局を自分の席も自動で打って何局も回す（リーチ・ポン・チーも混ぜる）。
  *   例外、局ごとの不変条件（牌の総数136枚・点数の合計＋供託＝100000）、60秒以上進まない停滞を報告する。
- *   終了コード: 0=問題なし / 1=例外・不変条件の崩れ・停滞あり
+ *   T3=1 を付けると立体の卓（three.js）で回す：T3=1 node tools/soak.js 2 2（付けなければ平面の卓。自動テストのブラウザでは立体の卓は既定で切れている）
+ *   終了コード: 0=問題なし / 1=例外・不変条件の崩れ・停滞あり（T3=1 の時は、立体の卓になっていない場合も 1）
  */
 const path = require('path');
 const puppeteer = require('puppeteer-core');
 const MIN = +(process.argv[2] || 5), N = +(process.argv[3] || 4);
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const URL = 'file://' + path.resolve(__dirname, '..', 'index.html') + '?t=soak';
+const T3 = !!process.env.T3;   // 立体の卓で回す（?t3=1。GPU の無い裏のブラウザなので、ソフトウェア描画の WebGL を使う）
+const URL = 'file://' + path.resolve(__dirname, '..', 'index.html') + (T3 ? '?t3=1&t=soak' : '?t=soak');
 
 // ページの中で動かす準備（自分の席の自動打ち、確認の自動応答、結果画面の自動送り、不変条件の検査）
 const SETUP = `
@@ -33,11 +35,11 @@ const _sd=showDraw;showDraw=function(t,nag){_sd.apply(null,arguments);__soak.han
 const _sf=showFinal;showFinal=function(){__soak.games++;_sf.apply(null,arguments);setTimeout(()=>{const b=document.getElementById('nextBtn');if(b)b.click();},250);};
 showHome();startFreeGame();
 `;
-const STATE = `({hands:__soak.hands,games:__soak.games,errors:__soak.errors,inv:__soak.invariant,riichi:__soak.riichi,calls:__soak.calls,aborts:__soak.aborts,nagashi:__soak.nagashi,round:document.getElementById('roundName').textContent,turn:G&&G.turn,phase:G&&G.phase,wall:G&&G.wall.length,over:G&&G.over,overlay:document.getElementById('overlay').style.display})`;
+const STATE = `({t3:(typeof T3D!=='undefined'&&T3D.on)?1:0,hands:__soak.hands,games:__soak.games,errors:__soak.errors,inv:__soak.invariant,riichi:__soak.riichi,calls:__soak.calls,aborts:__soak.aborts,nagashi:__soak.nagashi,round:document.getElementById('roundName').textContent,turn:G&&G.turn,phase:G&&G.phase,wall:G&&G.wall.length,over:G&&G.over,overlay:document.getElementById('overlay').style.display})`;
 
 (async () => {
   const launch = () => puppeteer.launch({ executablePath: CHROME, headless: 'shell',
-    args: ['--mute-audio', '--no-first-run', '--disable-gpu', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+    args: ['--mute-audio', '--no-first-run', ...(T3 ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : ['--disable-gpu']), '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
   let browser = await launch();
   const pages = [];
   const tot = { hands: 0, games: 0, riichi: 0, calls: 0, aborts: 0, nagashi: 0, errors: 0, inv: 0 };
@@ -82,12 +84,13 @@ const STATE = `({hands:__soak.hands,games:__soak.games,errors:__soak.errors,inv:
       if (now !== P.sig) { P.sig = now; P.sigAt = Date.now(); }
       if (s.hands !== P.lastHands) { P.lastHands = s.hands;
         console.log(`${Math.round((Date.now() - t0) / 1000)}s 卓${i + 1}  局 ${s.hands}  半荘 ${s.games}  リーチ ${s.riichi}  鳴き ${s.calls}  途中流局 ${s.aborts}  流し満貫 ${s.nagashi}  例外 ${s.errors.length}  不変条件 ${s.inv.length}`); }
+      if (T3 && !s.t3 && s.hands > 0) { console.log(`卓${i + 1} 立体の卓になっていません（WebGL か three.js の読み込みを確認）`); bad = true; break outer; }
       if (s.errors.length || s.inv.length) { console.log(`卓${i + 1} 問題:`, JSON.stringify({ errors: s.errors, inv: s.inv, state: now })); bad = true; break outer; }
       if (Date.now() - P.sigAt > 60000) { console.log(`卓${i + 1} 停滞（60秒以上進まない）:`, now); bad = true; break outer; }
     }
   }
   for (const P of pages) { let f; try { f = await P.page.evaluate(STATE); } catch (e) { f = P.last; } if (!f) continue; tot.hands += f.hands; tot.games += f.games; tot.riichi += f.riichi; tot.calls += f.calls; tot.aborts += f.aborts; tot.nagashi += f.nagashi; tot.errors += f.errors.length; tot.inv += f.inv.length; }
-  console.log('結果（合計）:', JSON.stringify(tot) + (restarts ? `（途中でページが外れて ${restarts} 回開き直した）` : ''));
+  console.log('結果（合計' + (T3 ? '・立体の卓' : '') + '）:', JSON.stringify(tot) + (restarts ? `（途中でページが外れて ${restarts} 回開き直した）` : ''));
   await browser.close();
   process.exit(bad || tot.errors || tot.inv ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

@@ -1,8 +1,9 @@
-const CACHE = 'mahjong-v9';   // v9: アプリ以外のページ（サポート・紹介）を開くと、アプリ本体の控えをそのページで上書きしていた不具合の修正。上書きされた古い控えを捨てるため名前を更新
+const CACHE = 'mahjong-v10';   // v10: 立体の卓の部品（vendor/three.min.js）も控えて、通信なしでも立体の卓が出るようにした
 const ASSETS = [
   './', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-512-maskable.png',
-  './apple-touch-icon.png', './favicon-32.png'
+  './apple-touch-icon.png', './favicon-32.png',
+  './vendor/three.min.js'   // 立体の卓の部品（three.js r128）。index.html の T3_URL と同じ場所
 ];
 // アプリ本体の場所（公開先では /mahjong/ と /mahjong/index.html）。ほかのHTML（support.html・about/ など）は、そのページのURLで別に控える
 const SCOPE = new URL('./', self.location).pathname;

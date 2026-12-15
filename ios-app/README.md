@@ -24,7 +24,7 @@ Webアプリ本体（`../index.html`）をそのまま同梱した iOS アプリ
 ios-app/
 ├── package.json              npm 設定（Capacitor 本体・iOS・Haptics・App）
 ├── capacitor.config.json     アプリID・名前・WebView の設定（contentInset: never＝安全域は本体の CSS が処理）
-├── sync-web.sh               ../ の Web 資産を www/ にコピー
+├── sync-web.sh               ../ の Web 資産（index.html・アイコン・vendor/three.min.js など）を www/ にコピー
 ├── assets/icon.png, logo.png アイコン元画像（1024px）
 ├── screenshots/              App Store 用スクリーンショット
 ├── www/                      同梱する Web 資産（自動生成・git 管理外）
