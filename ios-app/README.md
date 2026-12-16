@@ -38,7 +38,7 @@ npm install          # 初回、または node_modules を消したあと
 npm run sync         # ../index.html を直したあと：www/ にコピー → iOS プロジェクトへ反映（pod install も走る）
 npm run open         # Xcode で開く（Xcode のある Mac だけ）
 npm run icons        # assets/icon.png を差し替えたあとアイコン一式を作り直す（最後に起動画面の画像を 2048px に縮める。docs #0055）
-bash ../tools/screenshots.sh   # スクリーンショットを撮り直す（Node.js と Google Chrome が必要。約1分半）
+bash ../tools/screenshots.sh   # スクリーンショットを撮り直す（Node.js と Google Chrome が必要。約70秒）
 ```
 
 ## 注意

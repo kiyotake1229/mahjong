@@ -1,4 +1,4 @@
-const CACHE = 'mahjong-v11';   // v11: 牌の動き・ボタン・画面の作り直し（docs #0057）
+const CACHE = 'mahjong-v12';   // v12: 紹介ページの画像の差し替え（docs #0058）。v11: 牌の動き・ボタン・画面の作り直し（docs #0057）
 const ASSETS = [
   './', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-512-maskable.png',

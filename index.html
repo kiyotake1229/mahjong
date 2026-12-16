@@ -9167,33 +9167,47 @@ document.getElementById('begChk').addEventListener('change',()=>{if(T3D.on)setTi
 document.getElementById('t3View').onclick=()=>{const o=Object.keys(T3_CAMS),nx=o[(o.indexOf(T3_CAM)+1)%o.length];t3SetCam(nx,true);try{sfx.select();}catch(e){}toast('視点：'+T3_CAMS[nx].t,900);};
 if(T3_ON)t3Load();
 
-/* ===== 撮影用の場面（?shot=home|table|result|story|records）。App Store のスクリーンショットを tools/screenshots.sh で撮るためのもの。
-   &demo=1 を付けると見栄えのする記録をこの端末に書き込む（撮影用の空のプロファイルでだけ使う） ===== */
+/* ===== 撮影用の場面（?shot=<場面>）。tools/screenshots.sh で、App Store のスクリーンショットと紹介ページ（about/）の画像を撮るためのもの。
+   場面：title（店の表）home（ホーム）table（リーチ後にあがり牌を引いた所）result（あがり）story（物語の会話）records（戦績）
+   　　　wait（オーラスのテンパイ。待ちと点数の見込み）rank（順位と条件）dojo（道場のレッスン）
+   &demo=1 を付けると見栄えのする記録をこの端末に書き込む（撮影用の空のプロファイルでだけ使う）。&t3=1 で立体の卓（自動操作のブラウザでは既定で切れている） ===== */
 function shotDemo(){
   HERO=Object.assign(blankHero(),{name:'ミナト',origin:'student',route:'protect',skills:['peek'],notes:['hayato','shizuka','gen','cross']});saveHero();
-  lsSet('mjZero',String(ZERO.length));lsSet('mjStory',String(STORY.length));lsSet('mjStage','3');lsSet('mjTour','1');lsSet('mjHelpSeen','1');lsSet('mjSeenVer',APP_VER);
+  lsSet('mjZero',String(ZERO.length));lsSet('mjStory',String(STORY.length));lsSet('mjStage','3');lsSet('mjTour','1');lsSet('mjHelpSeen','1');lsSet('mjSeenVer',APP_VER);lsSet('mjSkipHint','2');lsSet('mjYakuHint','4');   // 最初の数回だけ出る案内は出さない
   LESSONS.forEach((L,i)=>{if(i<6)lsSet('mjLesson_'+L.id,'1');});
   STATS=Object.assign(blankStats(),{games:23,rank:[9,6,5,3],tobi:1,best:52300,hands:212,win:51,tsumo:22,ron:29,dealIn:24,riichi:47,call:38,draw:31,drawTen:14,abort:2,nagashi:1,winPts:51*6100,maxPts:24000,maxHan:11,maxYaku:'立直 一発 門前清自摸和 平和 三色同順 ドラ（11翻）',mangan:12,yakuman:0,
     yaku:{'立直':38,'一発':9,'門前清自摸和':22,'平和':17,'断幺九':21,'一盃口':6,'白':5,'發':4,'中':3,'場風':4,'自風':5,'七対子':4,'対々和':3,'三色同順':5,'一気通貫':2,'混一色':4,'清一色':1,'混全帯幺九':2,'海底摸月':1,'嶺上開花':1}});saveStats();
   ACHV={};ACH.forEach(a=>{let ok=false;try{ok=!!a.f(STATS);}catch(e){}if(ok)ACHV[a.id]=Date.now()-86400000*3;});lsSet('mjAch',JSON.stringify(ACHV));   // 満たしている実績は解除済みにしておく（撮影中に帯を出さない）
 }
 function shotScene(k){
+  if(k==='title')return;   // 読み込んだ時に出ている画面のまま
   showHome();
   if(k==='home')return;
   if(k==='records')return showRecords();
   if(k==='story'){hideHome();say([{who:'master',pose:'point',face:'smile',t:'いい待ちだ。リーチと言った瞬間、卓の空気が変わるのが分かったかい？'}],()=>{});return;}
-  // 卓：リーチ後にあがり牌を引いた場面
+  if(k==='dojo'){LESSONS.find(L=>L.id==='riichi').run();return;}
+  // 卓。8巡目：対面のシズカは發をポン、上家のゲンが先にリーチ。捨て牌の数・残り枚数・点数の合計は、つじつまを合わせてある
+  const oras=k==='wait'||k==='rank';   // wait・rank：南4局、リーチせずに 2-5筒待ち。そのほか：東1局の親で、リーチの直後に赤5筒を引いた所
   hideHome();TOUR_ON=true;G=null;newHand(false);G.gen++;
-  const P=G.players;
-  P[0].hand=[1,2,3,3,4,4,5,5,6,11,12,26,26,13.5].sort((a,b)=>a-b);P[0].drawn=13.5;P[0].riichi=true;P[0].riichiIdx=2;P[0].discards=[27,30,8];
-  P[1].hand=P[1].hand.slice(0,13);P[1].discards=[29,31,0,17,9,26];
-  P[2].hand=P[2].hand.slice(0,10);P[2].melds=[{t:'trip',tile:32,k:3,concealed:false,from:1,called:32,reds:[]}];P[2].discards=[28,30,18,8,0];
-  P[3].hand=P[3].hand.slice(0,13);P[3].riichi=true;P[3].riichiIdx=3;P[3].discards=[27,33,17,3,10];
-  [31200,22800,26500,19500].forEach((v,i)=>P[i].score=v);
-  G.doraInd=[3];G.uraInd=[27];G.riichiSticks=2;G.honba=1;G.wall.length=42;G.ippatsu=[true,false,false,false];G.turn=0;G.phase='discard';
+  const P=G.players,H=[1,2,3,3,4,4,5,5,6,11,12,26,26];
+  ['hayato','shizuka','gen'].forEach((id,i)=>{P[i+1].charId=id;P[i+1].name=CHARS[id].n;P[i+1].style=CHAR_STYLE[id];});
+  P[0].hand=H.slice();P[0].discards=[30,29,8,31,18,25,0,oras?24:20];
+  P[1].hand=P[1].hand.slice(0,13);P[1].discards=[27,8,17,{claimed:true,t:32,by:2},26,23,9,31];
+  P[2].hand=P[2].hand.slice(0,10);P[2].melds=[{t:'trip',tile:32,k:3,concealed:false,from:1,called:32,reds:[]}];P[2].discards=[28,18,17,10,22,29,33,0];
+  P[3].hand=P[3].hand.slice(0,13);P[3].riichi=true;P[3].riichiIdx=5;P[3].discards=[33,27,0,30,9,16,24,28];
+  [31200,22800,26500,17500].forEach((v,i)=>P[i].score=v);
+  G.doraInd=[3];G.uraInd=[27];G.riichiSticks=2;G.honba=1;G.ippatsu=[false,false,false,false];G.phase='discard';
+  if(oras){
+    P[2].discards.pop();P[2].hand.push(19);P[2].drawn=19;G.turn=2;G.wall.length=39;G.lastDiscard={pid:1,tile:31};
+    G.dealer=3;G.round=G.roundWind=1;P.forEach((p,i)=>{p.isDealer=i===3;p.seatWind=(i+1)%4;});
+  }else{
+    P[0].hand.push(13.5);P[0].drawn=13.5;P[0].riichi=true;P[0].riichiIdx=7;G.ippatsu[0]=true;G.turn=0;G.wall.length=38;
+  }
   if(typeof SKILL!=='undefined'){SKILL.gauge=70;if(typeof updateSkillbar==='function')updateSkillbar();}
-  render();renderActions([{label:'ツモ',cls:'red',fn:()=>{}}],true);
-  if(k==='result'){document.getElementById('begChk').checked=false;const hand=P[0].hand.slice(),ev=evaluate(hand,[],buildCtx(0,true,13.5));if(ev){const pay=payments(ev.fu,ev.han,true,true);setTimeout(()=>showResult(0,0,true,hand,13.5,ev,pay,pay.total+G.honba*300,G.riichiSticks*1000),400);}}
+  document.getElementById('begChk').checked=false;   // 初心者の案内は出さない（卓をすっきり見せる）
+  render();renderActions(oras?[]:[{label:'ツモ',cls:'red',fn:()=>{}}],!oras);
+  if(k==='result')setTimeout(()=>win(0,0,true,13.5),600);
+  if(k==='rank')setTimeout(showRankModal,600);
 }
 {const q=new URLSearchParams(location.search),k=q.get('shot');
   if(k){if(q.get('demo')==='1')shotDemo();setTimeout(()=>{try{shotScene(k);}catch(e){console.error(e);}},400);}}

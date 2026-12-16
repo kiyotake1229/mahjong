@@ -35,9 +35,9 @@ manifest.json     PWA設定
 sw.js             オフラインキャッシュ（HTMLはネットワーク優先。アプリ本体の控えは index.html だけで上書きし、ほかのページはそれぞれのURLで控える）
 icon-*.png / apple-touch-icon.png / favicon-32.png
 vendor/three.min.js  立体の卓の部品（three.js r128・MIT ライセンス）。CDN ではなくここから読む（ひとり用では通信しないため）。sw.js が控え、iOS アプリにも同梱する
-tools/            開発用の補助（点数計算の突き合わせ `node tools/scoring_check.js`、App Store 用スクリーンショット `tools/screenshots.sh`。アプリの動作には無関係）
+tools/            開発用の補助（点数計算の突き合わせ `node tools/scoring_check.js`、App Store 用スクリーンショットと紹介ページの画像 `tools/screenshots.sh`。アプリの動作には無関係）
 support.html      サポートページ（使い方・よくある質問・プライバシーポリシー・お問い合わせ）
-about/            紹介ページ（特徴・物語・学べる仕組み・遊び方・画面・ルール・よくある質問）。画面写真は about/img/（1400px の JPEG）、共有用の画像は about/img/og.jpg
+about/            紹介ページ（特徴・物語・学べる仕組み・遊び方・画面・ルール・よくある質問）。画面写真は about/img/（1400px の JPEG）、共有用の画像は about/img/og.jpg。どちらも `bash tools/screenshots.sh about` で撮り直せる
 ios-app/          iOSアプリ（Capacitor）。`岩崎さんへの引き渡し手順.md`、`screenshots/`（App Store 用）
 ```
 データは localStorage のみ（進捗・設定）。ひとり用と「この端末で交代して遊ぶ」は通信なし。
@@ -131,6 +131,7 @@ ios-app/          iOSアプリ（Capacitor）。`岩崎さんへの引き渡し�
 - ボタンは、触れた瞬間に沈む。ポン・リーチ・ロンなどは大きな文字だけ。出た直後の一瞬は、押し間違いを防ぐため受け付けない
 - 「新局・速度・初心者」のボタンは、卓の上から「メニュー」の中へ移した
 - 結果は紙の点数表に（満貫などは朱肉の判）。設定は、説明つきの行と切り替えスイッチに
+- App Store 用のスクリーンショットと、紹介ページの画像・文章も、新しい画面に合わせた（docs #0058）
 
 ## 直近の追加（2026-12-15：立体の卓）
 - 対局の卓を立体（three.js）で描くようにした（docs #0056）。卓・河・山・相手の手牌・鳴いた組・リーチ棒・真ん中の表示（局・残り・4人の点数）が立体になり、捨てた牌は手元から河へ飛ぶ。自分の手牌・名札・案内・ボタンは今までどおり

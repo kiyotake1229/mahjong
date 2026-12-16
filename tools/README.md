@@ -18,15 +18,21 @@ node tools/scoring_check.js
 
 役の判定や点数の計算を直したら、必ずこれを流してから push する。新しい手を足すときは `CASES` に1行足す（牌の表記：`123m 45p 6s`、字牌は `E S W N P F C`、赤5は `0m 0p 0s`）。
 
-## screenshots.sh — App Store 用スクリーンショット
+## screenshots.sh — App Store 用スクリーンショットと、紹介ページの画像
 
-手元の Google Chrome を puppeteer-core で動かし、`index.html?shot=<場面>&demo=1` を横向き3サイズ（6.7／6.5／5.5インチ、倍率3）で撮り、`ios-app/screenshots/` に出す（`screenshots.js` が本体）。Mac 専用。puppeteer-core は初回に `~/.cache/sui-shots`（Dropbox の外）へ自動で入る。Node.js が必要。
+手元の Google Chrome を puppeteer-core で動かし、`index.html?shot=<場面>&demo=1&t3=1` を撮る（`screenshots.js` が本体）。Mac 専用。puppeteer-core は初回に `~/.cache/sui-shots`（Dropbox の外）へ自動で入る。Node.js が必要。
 
 ```bash
-bash tools/screenshots.sh            # 出力先を変えるなら引数にフォルダ
+bash tools/screenshots.sh              # App Store 用。横向き3サイズ（6.7／6.5／5.5インチ）×5場面を ios-app/screenshots/ へ（約70秒）
+bash tools/screenshots.sh about        # 紹介ページ用。1400×646 の JPEG 7枚と、共有用の og.jpg を about/img/ へ（約40秒）
+ONLY=table bash tools/screenshots.sh   # 名前に table を含むものだけ撮り直す
 ```
 
-- 場面：`home`（ホーム）／`table`（対局）／`result`（あがり）／`story`（物語）／`records`（戦績）
+- 出力先を変えるなら、最後にフォルダを付ける（例：`bash tools/screenshots.sh about ~/.cache/sui-about`）
+- App Store 用の場面：`home`（ホーム）／`table`（対局）／`result`（あがり）／`story`（物語）／`records`（戦績）
+- 紹介ページ用の場面：上の5つのうち `table` の代わりに `wait`（オーラスのテンパイ。待ちと点数の見込み）を使い、`dojo`（道場）・`rank`（順位と条件）を足す。`og.jpg` は `title`（店の表）の絵に見出しを載せたもの
+- **立体の卓で撮る。** 自動操作のブラウザでは立体の卓が既定で切れているので、`&t3=1` で出している。立体になっていない時と、画面のエラーが出た時は、撮らずに止まる
+- `about/img/` を撮り直したら、`sw.js` の控えの名前（`mahjong-vNN`）を1つ上げる。上げないと、前に開いた人には古い画像が出続ける
 - `&demo=1` は見本の記録をその端末に書き込む。スクリプトは1枚ごとに空の保存領域で開くので手元の記録は変わらないが、**普段のブラウザで `demo=1` 付きの URL を開かないこと**
 - 場面の中身を変えるときは `index.html` の `shotScene`・`shotDemo` を直す
 
