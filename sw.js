@@ -1,4 +1,4 @@
-const CACHE = 'mahjong-v10';   // v10: 立体の卓の部品（vendor/three.min.js）も控えて、通信なしでも立体の卓が出るようにした
+const CACHE = 'mahjong-v11';   // v11: 牌の動き・ボタン・画面の作り直し（docs #0057）
 const ASSETS = [
   './', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-512-maskable.png',
