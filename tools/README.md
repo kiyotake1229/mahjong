@@ -1,6 +1,6 @@
 # tools/ — 開発用の補助スクリプト
 
-アプリの動作には関係しない。アプリ本体は `index.html` だけで完結している。
+アプリの動作には関係しない。アプリは `index.html` と、そこから読む `vendor/`（立体の卓の部品）・`art/`（人物と背景の写真）で動く。
 
 ## scoring_check.js — 点数計算の突き合わせ
 
@@ -72,3 +72,7 @@ ONLY=table bash tools/screenshots.sh   # 名前に table を含むものだけ�
 - 見る所：一番上の判定（緑なら問題なし）、「音の品質」（ふつう＝部屋の響きあり）、「重さ」（30% 未満なら余裕）
 - `?open=silent` を付けて開くと、音を「なし」にしてからアプリ本体を開く。Claude がシミュレータで画面を確かめる時に使う（シミュレータの音は Mac から出るため）
 - シミュレータで使う時は、アプリのプレビュー（ポート 8766）を動かしてから `xcrun simctl openurl <端末> http://localhost:8766/tools/sound_check.html`
+
+## art/ — 人物と背景の写真
+
+`art/*.webp` の作り方と指示文。`tools/art/check.sh` で、写真の一覧が `sw.js`・`index.html` と合っているかを確かめる。くわしくは [art/README.md](art/README.md)。
