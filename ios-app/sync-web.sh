@@ -14,5 +14,9 @@ done
 if [ ! -s "$SRC/vendor/three.min.js" ]; then echo "エラー: ../vendor/three.min.js がありません（立体の卓の部品）" >&2; exit 1; fi
 mkdir -p "$DEST/vendor"
 cp "$SRC/vendor/three.min.js" "$DEST/vendor/"
+# 人物と背景の写真。index.html が ./art/ から読む
+if [ ! -s "$SRC/art/master-calm.webp" ]; then echo "エラー: ../art/ に写真がありません" >&2; exit 1; fi
+mkdir -p "$DEST/art"
+cp "$SRC"/art/*.webp "$DEST/art/"
 echo "Web資産を www/ にコピーしました:"
-ls -1 "$DEST" "$DEST/vendor"
+ls -1 "$DEST" "$DEST/vendor"; echo "写真: $(ls "$DEST/art" | wc -l | tr -d ' ') 枚"

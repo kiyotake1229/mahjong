@@ -1,4 +1,9 @@
-const CACHE = 'mahjong-v11';   // v11: 牌の動き・ボタン・画面の作り直し（docs #0057）
+const CACHE = 'mahjong-v13';   // v13: 人物と背景を写真に（docs #0059）
+// 人物（名前-表情）と背景の写真。art/ のファイルを増減したら、ここも直す（tools/art/check.sh で突き合わせる）
+const ART_FACES = { 'calm smile laugh angry sad shock': 'master hayato shizuka gen nao ren', 'calm smile angry shock': 'kuroda domoto karasu washio minato yakumo shino',
+  'calm angry shock': 'fukuju tome', 'calm smile': 'hero_gambler hero_student hero_clerk' };
+const ART = Object.keys(ART_FACES).flatMap(f => ART_FACES[f].split(' ').flatMap(id => f.split(' ').map(x => id + '-' + x)))
+  .concat('title-l title-p home-l home-p s-store s-storeNight s-alley s-tower s-kurohai s-hisui s-hall s-hospital s-table s-blur'.split(' ')).map(n => './art/' + n + '.webp');
 const ASSETS = [
   './', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-512-maskable.png',
@@ -9,7 +14,8 @@ const ASSETS = [
 const SCOPE = new URL('./', self.location).pathname;
 const isAppPage = p => p === SCOPE || p === SCOPE + 'index.html';
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // 写真は1枚落ちても起動できるので、取れた分だけ控える（残りは表示した時に控える）
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all([c.addAll(ASSETS), ...ART.map(u => c.add(u).catch(() => {}))])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
