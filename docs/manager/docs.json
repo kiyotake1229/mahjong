@@ -1,8 +1,18 @@
 {
-  "next_no": 70,
-  "total": 68,
-  "generated_at": "2026-12-22T21:59:42.150299",
+  "next_no": 71,
+  "total": 69,
+  "generated_at": "2026-12-22T22:05:57.054107",
   "documents": [
+    {
+      "no": 70,
+      "date": "2026-12-22",
+      "type": "BUG",
+      "category": "PWA",
+      "title": "ほかのアプリの控えを消していた不具合",
+      "filename": "20261222_BUG_0070_PWA_ほかのアプリの控えを消していた不具合.md",
+      "extension": "md",
+      "summary": "「雀荘 翠」の Service Worker（`sw.js`）は、新しい版に替わる時に「今の名前以外の控えを全部消す」作りだった。ブラウザの控え（Cache Storage）は、公開先（`https://kiyotake1229.github.io`）ごとに1つで、フォルダ（`/mahjong/`）ごとには分かれない。そのため、麻雀の版が上がるたびに、同じブラウザに入っている**ほかのアプリの控え"
+    },
     {
       "no": 69,
       "date": "2026-12-22",
