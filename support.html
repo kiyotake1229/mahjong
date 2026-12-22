@@ -3,55 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17201b">
 <title>雀荘 翠 サポート</title>
 <meta name="description" content="4人打ち麻雀アプリ「雀荘 翠」のサポートページ。使い方、よくある質問、プライバシーポリシー、お問い合わせ。">
 <link rel="icon" href="favicon-32.png">
 <style>
-  :root{--bg:#0a3823;--bg2:#0b2a1c;--panel:rgba(255,255,255,.05);--line:rgba(255,255,255,.12);--fg:#ece9df;--muted:#a2a89f;--gold:#c9a961;--gold-hi:#e3cd97;
+  /* 見た目は紹介ページ（about/）と同じ決まり：壁（暗い緑）一色、字は紙の色、罫線だけで区切る。ボタンは厚みのある札 */
+  :root{--kabe:#17201b;--ji:#ebe4d2;--ji-p:#d3d0c2;--ji-u:#a5ab9e;--kei:rgba(235,228,210,.17);
     --f-mincho:"Hiragino Mincho ProN","Yu Mincho",YuMincho,"MS PMincho",serif;--f-ui:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic Medium","Yu Gothic",Meiryo,system-ui,sans-serif}
   *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;color-scheme:dark}
   html,body{margin:0}
-  body{background:radial-gradient(1200px 600px at 50% -10%,#1a5a3c 0%,var(--bg) 45%,var(--bg2) 100%) fixed;color:var(--fg);font-family:var(--f-ui);line-height:1.85;font-size:15px}
-  a{color:var(--gold-hi)}
-  header{padding:40px 16px 22px;text-align:center}
-  .logo{display:inline-flex;align-items:center;gap:14px}
-  .logo svg{width:56px;height:56px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.4))}
-  .logo h1{margin:0;font-family:var(--f-mincho);font-weight:600;font-size:30px;letter-spacing:.08em}
-  .logo h1 b{color:var(--gold-hi);font-size:40px;margin-left:4px}
-  header p{margin:10px 0 0;color:var(--muted);font-size:13px}
-  nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;padding:0 16px 8px;font-size:13px}
-  nav a{text-decoration:none;color:var(--muted);border-bottom:1px solid transparent;padding:2px 0}
-  nav a:hover{color:var(--gold-hi);border-color:var(--gold)}
-  main{max-width:760px;margin:0 auto;padding:8px 16px 64px}
-  section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 22px 8px;margin:18px 0;scroll-margin-top:12px}
-  h2{font-family:var(--f-mincho);font-weight:600;font-size:21px;color:var(--gold-hi);margin:0 0 12px;letter-spacing:.05em}
-  h3{font-size:15px;color:var(--gold);margin:18px 0 6px}
+  body{color:var(--ji-p);font-family:var(--f-ui);line-height:1.85;font-size:15px;-webkit-font-smoothing:antialiased;
+    background:var(--kabe) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .92 0 0 0 0 .9 0 0 0 0 .8 0 0 0 .09 -.01'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E")}
+  a{color:var(--ji);text-underline-offset:4px;text-decoration-color:rgba(235,228,210,.45)}
+  :focus-visible{outline:2px solid #ece0c4;outline-offset:3px}
+  header,nav,main{max-width:760px;margin:0 auto;padding-left:16px;padding-right:16px}
+  header{padding-top:36px;padding-bottom:20px}
+  .logo{display:flex;align-items:center;gap:14px}
+  .logo img{width:52px;height:52px;display:block}
+  .logo h1{margin:0;font-family:var(--f-mincho);font-weight:800;font-size:30px;letter-spacing:.08em;color:var(--ji)}
+  .logo h1 b{font-weight:inherit;margin-left:.3em}
+  header p{margin:12px 0 0;color:var(--ji-u);font-size:13.5px}
+  nav{display:flex;flex-wrap:wrap;gap:2px 18px;padding-bottom:10px;font-size:13.5px}
+  nav a{text-decoration:none;color:var(--ji-u);padding:4px 0}
+  nav a:hover{color:var(--ji);text-decoration:underline}
+  main{padding-top:8px;padding-bottom:56px}
+  section{border-top:1px solid var(--kei);padding:30px 0 12px;margin:14px 0 0;scroll-margin-top:12px}
+  h2{font-family:var(--f-mincho);font-weight:700;font-size:23px;color:var(--ji);margin:0 0 14px;letter-spacing:.05em}
+  h3{font-size:15px;color:var(--ji);margin:20px 0 6px}
   p,li{margin:0 0 12px}
   ul{padding-left:1.3em}
-  .btn{display:inline-block;background:linear-gradient(180deg,#d8b96a,#b8953f);color:#1a1408;text-decoration:none;font-weight:700;padding:10px 22px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s}
-  .btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.4)}
-  details{border-top:1px solid var(--line);padding:10px 0}
-  details:last-of-type{border-bottom:1px solid var(--line);margin-bottom:14px}
-  summary{cursor:pointer;font-weight:700;color:var(--fg);list-style:none;display:flex;gap:10px;align-items:baseline}
-  summary::before{content:"Q";color:var(--gold);font-family:var(--f-mincho);font-size:18px}
+  b{color:var(--ji)}
+  code{font-size:.95em}
+  /* ボタン：触れた瞬間に沈む（.down は JS が付ける） */
+  .btn{display:inline-flex;align-items:center;justify-content:center;background:#e6dac0;color:#241c11;text-decoration:none;font-weight:700;font-size:15px;line-height:1.3;padding:12px 24px;border-radius:5px;
+    box-shadow:0 3px 0 #97845c,0 5px 7px rgba(0,0,0,.34);transition:transform .12s cubic-bezier(.3,1.5,.5,1),box-shadow .12s ease-out;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .btn:active,.btn.down{transform:translateY(3px);box-shadow:0 0 0 #97845c,0 1px 2px rgba(0,0,0,.45);transition-duration:.025s}
+  @media (hover:hover) and (pointer:fine){.btn:hover{filter:brightness(1.05)}}
+  details{border-top:1px solid var(--kei);padding:11px 0}
+  details:last-of-type{border-bottom:1px solid var(--kei);margin-bottom:14px}
+  summary{cursor:pointer;font-weight:700;color:var(--ji);list-style:none;display:flex;gap:12px;align-items:baseline}
+  summary::before{content:"Q";color:var(--ji-u);font-family:var(--f-mincho);font-size:18px}
   summary::-webkit-details-marker{display:none}
-  details p{margin:8px 0 6px 26px;color:#d8d5cb}
+  details p{margin:8px 0 6px 28px}
   table{border-collapse:collapse;width:100%;margin:0 0 14px;font-size:14px}
-  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-  th{color:var(--muted);font-weight:400;white-space:nowrap;width:9em}
-  .small{font-size:12.5px;color:var(--muted)}
-  footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 40px}
-  @media (max-width:480px){section{padding:16px 14px 4px}th{width:7em}}
+  th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--kei);vertical-align:top}
+  th{color:var(--ji-u);font-weight:400;white-space:nowrap;width:9em}
+  td{overflow-wrap:anywhere}   /* 長い URL が、幅の狭い画面で表を押し広げないように */
+  .small{font-size:12.5px;color:var(--ji-u)}
+  footer{max-width:760px;margin:0 auto;border-top:1px solid var(--kei);color:var(--ji-u);font-size:12.5px;padding:20px 16px 40px}
+  footer a{color:var(--ji-u)}
+  @media (max-width:480px){th{width:7em}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">
-    <svg viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e7a4c"/><stop offset="1" stop-color="#0b3d27"/></linearGradient><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf7"/><stop offset="1" stop-color="#f1e6cf"/></linearGradient></defs><rect width="512" height="512" rx="110" fill="url(#g)"/><rect x="148" y="104" width="216" height="312" rx="30" fill="#c9bfae"/><rect x="148" y="92" width="216" height="308" rx="30" fill="url(#t)"/><text x="256" y="312" font-size="200" font-family="Hiragino Sans,Hiragino Kaku Gothic ProN,sans-serif" font-weight="800" fill="#b8372a" text-anchor="middle">中</text></svg>
+    <img src="icon-192.png" width="52" height="52" alt="">
     <h1>雀荘<b>翠</b></h1>
   </div>
   <p>4人打ち麻雀 ― 物語で学べる、常連と打てる、みんなで打てる</p>
-  <p style="margin-top:14px"><a class="btn" href="./">ブラウザで遊ぶ</a></p>
+  <p style="margin-top:18px"><a class="btn" href="./">ブラウザで遊ぶ</a></p>
 </header>
 <nav>
   <a href="#about">アプリについて</a><a href="#howto">はじめ方</a><a href="#faq">よくある質問</a><a href="#privacy">プライバシーポリシー</a><a href="#contact">お問い合わせ</a><a href="about/">紹介ページ</a>
@@ -129,5 +143,15 @@
   </section>
 </main>
 <footer><a href="about/">アプリの紹介ページ</a>　・　© 2026 ltv.work　雀荘 翠</footer>
+<script>
+// ボタン：触れた瞬間に沈める。ごく短いタップでも、沈んだ所が 90ms は見えるようにする
+document.querySelectorAll('.btn').forEach(el => {
+  let t0 = 0, tm = 0;
+  const up = () => { clearTimeout(tm); tm = setTimeout(() => el.classList.remove('down'), Math.max(0, 90 - (performance.now() - t0))); };
+  el.addEventListener('pointerdown', e => { if (e.button) return; t0 = performance.now(); clearTimeout(tm); el.classList.add('down'); });
+  ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(n => el.addEventListener(n, up));
+});
+addEventListener('pageshow', () => document.querySelectorAll('.down').forEach(el => el.classList.remove('down')));
+</script>
 </body>
 </html>
