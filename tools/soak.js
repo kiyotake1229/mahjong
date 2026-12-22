@@ -11,6 +11,7 @@ const path = require('path');
 const puppeteer = require('puppeteer-core');
 const MIN = +(process.argv[2] || 5), N = +(process.argv[3] || 4);
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+let GLERR = 0, GLNOTE = 0;   // シェーダーの失敗（THREE.WebGLProgram など）の数と、それ以外の描画の注意の数（コンソール）
 const T3 = !!process.env.T3;   // 立体の卓で回す（?t3=1。GPU の無い裏のブラウザなので、ソフトウェア描画の WebGL を使う）
 const URL = 'file://' + path.resolve(__dirname, '..', 'index.html') + (T3 ? '?t3=1&t=soak' : '?t=soak');
 
@@ -50,6 +51,10 @@ const STATE = `({t3:(typeof T3D!=='undefined'&&T3D.on)?1:0,hands:__soak.hands,ga
     const page = await ctx.newPage();
     await page.setViewport({ width: 932, height: 430, deviceScaleFactor: 1 });
     page.on('pageerror', e => console.log(`卓${i + 1} pageerror:`, e.message));
+    page.on('console', async m => { let t = m.text(); if (!/THREE\.WebGL|WebGLProgram|WebGLShader|Shader Error|GL_INVALID/.test(t)) return;
+      if (/JSHandle@/.test(t)) { try { t = (await Promise.all(m.args().map(a => a.evaluate(v => v instanceof Error ? v.name + ': ' + v.message : String(v))))).join(' '); } catch (e) {} }
+      if (/WebGLProgram|WebGLShader|Shader Error/.test(t)) { GLERR++; if (GLERR <= 3) console.log(`卓${i + 1} 描画のエラー（console.${m.type()}）:`, t.slice(0, 300)); }   // シェーダーの失敗は例外にならないので、コンソールで見る（これは不合格にする）
+      else { GLNOTE++; if (GLNOTE <= 3) console.log(`卓${i + 1} 描画の注意（console.${m.type()}。不合格にはしない）:`, t.slice(0, 300)); } });   // file:// では床の写真が貼れず THREE.WebGLState の SecurityError と glGenerateMipmap の警告が出る（127.0.0.1 から開けば出ない）
     page.on('dialog', async d => { console.log(`卓${i + 1} dialog（キャンセル扱い）:`, d.message().slice(0, 60)); try { await d.dismiss(); } catch (e) {} });
     await page.goto(URL + i, { waitUntil: 'load', timeout: 30000 });
     await page.evaluate(SETUP);
@@ -91,6 +96,7 @@ const STATE = `({t3:(typeof T3D!=='undefined'&&T3D.on)?1:0,hands:__soak.hands,ga
   }
   for (const P of pages) { let f; try { f = await P.page.evaluate(STATE); } catch (e) { f = P.last; } if (!f) continue; tot.hands += f.hands; tot.games += f.games; tot.riichi += f.riichi; tot.calls += f.calls; tot.aborts += f.aborts; tot.nagashi += f.nagashi; tot.errors += f.errors.length; tot.inv += f.inv.length; }
   console.log('結果（合計' + (T3 ? '・立体の卓' : '') + '）:', JSON.stringify(tot) + (restarts ? `（途中でページが外れて ${restarts} 回開き直した）` : ''));
+  console.log('描画のエラー（THREE.WebGLProgram など）: ' + GLERR + '件 / 描画の注意: ' + GLNOTE + '件');
   await browser.close();
-  process.exit(bad || tot.errors || tot.inv ? 1 : 0);
+  process.exit(bad || tot.errors || tot.inv || GLERR ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

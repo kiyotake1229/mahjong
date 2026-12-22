@@ -1,18 +1,23 @@
 #!/usr/bin/env node
 /*
  * 道場のレッスンと物語（第0章・第一章）の通し確認
- *   node tools/lessons.js [1項目あたりの秒数] [stages] [開始位置]   （既定 200秒。stages を付けると第二章〜第六章の13項目（戦は半荘まるごと、岐路・序・結末を含む）。開始位置で途中から。puppeteer-core は ~/.cache/sui-shots）
+ *   node tools/lessons.js [1項目あたりの秒数] [stages] [開始位置]   （既定 200秒。stages を付けると第二章〜第十章の30項目（戦は半荘まるごと、場面・教える段・結末まで。見出しはアプリの STAGE_LABELS）。開始位置で途中から）
+ *   puppeteer-core は NODE_PATH で渡す：NODE_PATH="$HOME/.cache/sui-shots/node_modules" node tools/lessons.js（tools/README.md）
  *   手元の Chrome を裏で動かし、コーチの指示（光っている牌・ボタン）、会話の送り、選択肢、結果画面を自動で押して
  *   各レッスン・各節を最後まで進める。練習の一局など自由に打つ場面は自分の席も自動で打つ。
  *   進めなくなった項目（時間切れ）と例外を報告する。終了コード 0=すべて通過 / 1=通らない項目あり
  *   ブラウザ（headless Chrome）自体が落ちた時は「再起動」と表示して開き直し、その項目を1回だけやり直す。
  *   通過した項目にはページの使用メモリ（MB）を添える（項目を重ねて増え続けるならメモリの漏れを疑う）
+ *   LESSONS_N=<数> を付けると、開始位置からその数の項目だけ回す（例：LESSONS_N=3 node tools/lessons.js 360 stages）
+ *   T3=1 を付けると立体の卓（?t3=1）で回す：T3=1 node tools/lessons.js 360（ソフトウェア描画なので遅い。各項目の行に、卓が出ている間に「立体」だったか「平面」だったかを添える）
  */
 const path = require('path');
 const puppeteer = require('puppeteer-core');
 const LIMIT = +(process.argv[2] || 200), STAGES = process.argv[3] === 'stages', FROM = +(process.argv[4] || 0);
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const URL = 'file://' + path.resolve(__dirname, '..', 'index.html') + '?t=lessons';
+let GLERR = 0, GLNOTE = 0;   // シェーダーの失敗（THREE.WebGLProgram など）の数と、それ以外の描画の注意の数（コンソール）
+const T3 = !!process.env.T3;   // 立体の卓で回す（?t3=1。GPU の無い裏のブラウザなので、soak.js と同じソフトウェア描画の WebGL を使う。遅いので1項目 360秒を目安に）
+const URL = 'file://' + path.resolve(__dirname, '..', 'index.html') + (T3 ? '?t3=1&t=lessons' : '?t=lessons');
 
 const SETUP = `
 lsSet('mjHelpSeen','1'); SPEED='fast'; SPEEDS.fast={draw:30,react:30,call:40,think:[15,30]}; think=()=>20;
@@ -28,9 +33,10 @@ humanTurn=function(){if(!G||G.tutorial)return __ht.apply(this,arguments);const p
   humanDiscard(chooseBestDiscard(p),true);};
 askDecision=function(pid,req,cb){if(G&&G.tutorial)return __ad.apply(this,arguments);setTimeout(()=>{if(req.kind==='ron')return cb({a:'ron'});if(req.kind==='pon'&&Math.random()<.4)return cb({a:'pon'});if(req.kind==='chi'&&Math.random()<.3)return cb({a:'chi',k:0});cb({a:'pass'});},20);};
 const _sr=showResult;showResult=function(){_sr.apply(null,arguments);setTimeout(()=>{if(G&&G.tutorial)return;const b=document.getElementById('nextBtn');if(b&&document.getElementById('overlay').style.display==='flex'){b.classList.remove('hidden');b.click();}},300);};
-const _sd=showDraw;showDraw=function(){_sd.apply(null,arguments);setTimeout(()=>{if(G&&G.tutorial)return;const b=document.getElementById('nextBtn');if(b)b.click();},300);};
+const _sd=showDraw;showDraw=function(){_sd.apply(null,arguments);const b0=document.getElementById('nextBtn');setTimeout(()=>{if(!G||G.tutorial)return;const b=document.getElementById('nextBtn');if(b&&b===b0&&b.isConnected&&document.getElementById('overlay').style.display==='flex')b.click();},300);};   // この流局の紙のボタンが、まだ出ている時だけ押す（次の項目に移った後に古いボタンを押さない）
 window.__stageDone=false;const _ssr=showStageResult;showStageResult=function(){__stageDone=true;return _ssr.apply(null,arguments);};
 window.__driveTick=function(){try{
+  if(G&&!G.over&&document.getElementById('vn').hidden){if(typeof T3D!=='undefined'&&T3D.on)__drv.t3on=(__drv.t3on||0)+1;else __drv.t3off=(__drv.t3off||0)+1;}   // 卓が出ている間、立体だったか平面だったかを数える
   const skip=/やめる|中断|もどる|最初から|もう一度|やり直|あの日に戻る/;
   {const ov0=document.getElementById('overlay');if(ov0.style.display==='flex'&&[...document.querySelectorAll('#modal .btn')].some(b=>/あの日に戻る|もう一度/.test(b.innerText)))window.__stageEndSeen=true;}
   const vn=document.getElementById('vn');
@@ -55,10 +61,14 @@ let browser = null, page = null;
 // ブラウザを開いてアプリを読み込み、自動操作の準備をする（ブラウザ自体が落ちた時の開き直しにも使う）
 async function openBrowser() {
   browser = await puppeteer.launch({ executablePath: CHROME, headless: 'shell',
-    args: ['--mute-audio', '--no-first-run', '--disable-gpu', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
+    args: ['--mute-audio', '--no-first-run', ...(T3 ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : ['--disable-gpu']), '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
   page = await browser.newPage();
   await page.setViewport({ width: 932, height: 430, deviceScaleFactor: 1 });
   page.on('pageerror', e => console.log('pageerror:', e.message));
+  page.on('console', async m => { let t = m.text(); if (!/THREE\.WebGL|WebGLProgram|WebGLShader|Shader Error|GL_INVALID/.test(t)) return;
+    if (/JSHandle@/.test(t)) { try { t = (await Promise.all(m.args().map(a => a.evaluate(v => v instanceof Error ? v.name + ': ' + v.message : String(v))))).join(' '); } catch (e) {} }
+    if (/WebGLProgram|WebGLShader|Shader Error/.test(t)) { GLERR++; if (GLERR <= 3) console.log(`描画のエラー（console.${m.type()}）:`, t.slice(0, 300)); }   // シェーダーの失敗は例外にならないので、コンソールで見る（これは不合格にする）
+    else { GLNOTE++; if (GLNOTE <= 3) console.log(`描画の注意（console.${m.type()}。不合格にはしない）:`, t.slice(0, 300)); } });   // file:// では床の写真が貼れず THREE.WebGLState の SecurityError と glGenerateMipmap の警告が出る（127.0.0.1 から開けば出ない）
   page.on('dialog', async d => { console.log('dialog（キャンセル扱い）:', d.message().slice(0, 60)); try { await d.dismiss(); } catch (e) {} });
   await page.goto(URL, { waitUntil: 'load', timeout: 30000 });
   await page.evaluate(SETUP);
@@ -108,7 +118,8 @@ async function runItem(it) {
       const nm = it.kind === 'stage' ? await page.evaluate('window.__stName') : '';
       const lost = (it.kind === 'stage' || it.kind === 'story') ? await page.evaluate('!!window.__stageEndSeen') : false;
       const heap = await page.evaluate('(performance.memory&&Math.round(performance.memory.usedJSHeapSize/1048576))||0');   // ページの使用メモリ（MB）。項目を重ねて増え続けるならメモリの漏れを疑う
-      console.log(`OK  ${it.name}${nm ? '：' + nm : ''}: ${Math.round((Date.now() - t0) / 1000)}s  ${s.steps}操作${lost ? '（負けて「もう一度」の画面まで）' : ''}${heap ? '  メモリ ' + heap + 'MB' : ''}`);
+      const t3s = T3 ? await page.evaluate("(()=>{const a=__drv.t3on||0,b=__drv.t3off||0;return a&&!b?'  立体':b&&!a?'  平面':a&&b?'  立体と平面（立体 '+Math.round(a*100/(a+b))+'%）':'  卓なし';})()") : '';   // T3=1 の時、卓が出ている間に立体だったか（300ms ごとに数える）
+      console.log(`OK  ${it.name}${nm ? '：' + nm : ''}: ${Math.round((Date.now() - t0) / 1000)}s  ${s.steps}操作${lost ? '（負けて「もう一度」の画面まで）' : ''}${heap ? '  メモリ ' + heap + 'MB' : ''}${t3s}`);
       return true;
     }
   }
@@ -126,7 +137,8 @@ async function runItem(it) {
     ZERO.map((z,i)=>({kind:'zero',id:i,name:'第0章 第'+(i+1)+'節：'+z.t})),
     STORY.map((c,i)=>({kind:'story',id:i,name:'第一章 '+(c.final?'終節':'第'+(i+1)+'節')+'：'+c.t})))`);
   let bad = false, restarts = 0;
-  for (const it of items.filter((x, i) => i >= FROM)) {
+  const MAXN = process.env.LESSONS_N ? +process.env.LESSONS_N : Infinity;   // LESSONS_N=3 で、開始位置から3項目だけ回す
+  for (const it of items.filter((x, i) => i >= FROM && i < FROM + MAXN)) {
     let ok = false;
     if (items.indexOf(it) === CRASH_TEST) { const b = browser; setTimeout(() => { try { b.process().kill('SIGKILL'); } catch (e) {} }, 3000); }
     try { ok = await runItem(it); }
@@ -149,6 +161,7 @@ async function runItem(it) {
     try { await page.evaluate(() => { clearInterval(window.__drvT); }); } catch (e) {}
   }
   try { await browser.close(); } catch (e) {}
+  console.log('描画のエラー（THREE.WebGLProgram など）: ' + GLERR + '件 / 描画の注意: ' + GLNOTE + '件'); if (GLERR) bad = true;
   console.log((bad ? '通らない項目あり' : 'すべて通過') + (restarts ? `（途中でブラウザが${restarts}回落ち、開き直した）` : ''));
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

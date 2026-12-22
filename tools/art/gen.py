@@ -1,5 +1,7 @@
 import subprocess,sys,os
-B=os.path.expanduser('~/.cache/mj-art/');M=B+'models/'
+# 生成の呼び出し。z()＝Z-Image-Turbo（元の絵・場所）、k()＝FLUX.2 klein（表情替え。refs に元の絵）
+# モデルと sd-cli の場所は MJ_ART（既定 ~/.cache/mj-art。Dropbox の外）の models/・sd/
+B=os.path.join(os.environ.get('MJ_ART') or os.path.expanduser('~/.cache/mj-art'),'');M=B+'models/'
 def z(prompt,out,w,h,seed=1,steps=8,init=None,strength=None):
     a=[B+'sd/sd-cli','--diffusion-model',M+'zimage-q6.gguf','--llm',M+'qwen3-4b.gguf','--vae',M+'zimage-vae.safetensors','--cfg-scale','1.0','--steps',str(steps),'-W',str(w),'-H',str(h),'-s',str(seed),'--attn-type','flash','-p',prompt,'-o',out,'--disable-image-metadata']
     if init: a+=['-i',init,'--strength',str(strength)]

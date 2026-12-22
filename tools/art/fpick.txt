@@ -1,0 +1,15 @@
+# id face n（書いていない表情は _1。0＝元の絵、alt:<face>＝その表情で代える）
+shizuka laugh 2
+washio smile 2            # FIX: smile_2 を採用（瞳は焦茶）
+shino smile alt:calm      # smile_2 ができるまで。smile_1 は別人寄り
+master laugh 2
+gen smile 2
+nao shock 2               # FIX: 瞳が焦茶に戻った
+nao sad 2                 # FIX: 悲しみとして読める
+ren laugh 2               # FIX: ウインクなし
+washio angry 2            # FIX: 瞳が焦茶・線も calm に近い
+gen calm 2                # FIX: 表情の方と同じ短い線の無精ひげ
+yakumo calm 2             # FIX: 同上
+hero_gambler calm 2       # FIX: 同上
+hayato smile 3            # FIX: smile_1 の右の髪先の明るい橙だけ、周りの髪の色に塗った物（smile_2 は黒髪・ひげで別人なので使わない）
+nao smile 3               # FIX: そばかす・目の大きさが calm と同じ（smile_2 はウインクなので使わない）

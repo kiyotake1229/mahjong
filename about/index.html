@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>雀荘 翠｜物語で覚える4人打ち麻雀（無料・ブラウザで遊べる）</title>
-<meta name="description" content="駅裏の小さな雀荘「翠」を舞台にした4人打ち麻雀。牌の見方から教わる物語（全十章＋終章・結末9つ）、8つのレッスンの道場、待ちと点数の見込み表示、CPU対戦、みんなで対戦。登録・広告・課金なし、ブラウザですぐ遊べます。">
+<meta name="description" content="駅裏の小さな雀荘、翠を舞台にした4人打ち麻雀。牌の見方から教わる物語（第0章から第十章まで・結末9つ）、8つの稽古の道場、待ちと点数の見込み表示、CPUと対局、みんなで。登録・広告・課金なし、ブラウザですぐ遊べます。">
 <link rel="canonical" href="https://kiyotake1229.github.io/mahjong/about/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="雀荘 翠">
@@ -20,11 +20,11 @@
 <link rel="icon" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"VideoGame","name":"雀荘 翠","alternateName":"雀荘 翠 - 4人打ち麻雀","url":"https://kiyotake1229.github.io/mahjong/","description":"物語で覚える4人打ち麻雀。道場、CPU対戦、みんなで対戦。","inLanguage":"ja","genre":["麻雀","テーブルゲーム"],"gamePlatform":["Web browser","iPhone","Android"],"applicationCategory":"GameApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"},"publisher":{"@type":"Organization","name":"ltv.work"},"image":"https://kiyotake1229.github.io/mahjong/about/img/og.jpg"}
+{"@context":"https://schema.org","@type":"VideoGame","name":"雀荘 翠","alternateName":"雀荘 翠 - 4人打ち麻雀","url":"https://kiyotake1229.github.io/mahjong/","description":"物語で覚える4人打ち麻雀。道場、CPUと対局、みんなで。","inLanguage":"ja","genre":["麻雀","テーブルゲーム"],"gamePlatform":["Web browser","iPhone","Android"],"applicationCategory":"GameApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"},"publisher":{"@type":"Organization","name":"ltv.work"},"image":"https://kiyotake1229.github.io/mahjong/about/img/og.jpg"}
 </script>
 <style>
   /* 見た目の決まり（共通 CLAUDE.md 11章）
-     ・部品は店にある物：店の表の写真、店の中の壁と品書きの札、紙、朱肉の判
+     ・部品は店にある物：店の表の絵、店の中の壁と品書きの札、紙、朱肉の判
      ・色は4つ：壁（暗い緑）、紙（生成り）と その上の墨、のれんの緑（紙の上のボタン）、朱（判と、いちばんの札だけ）
      ・塗りは一色。影は、物が壁から浮いている分だけ
      ・動くのは、押した時・雨・判を押す1回だけ */
@@ -88,7 +88,7 @@
   .top nav a:hover{color:var(--ji);text-decoration:underline;text-underline-offset:6px}
   @media (max-width:820px){.top nav{display:none}.top .btn{margin-left:auto}}
 
-  /* 店の表：雨の夜の写真と、その横（縦長の画面では下）に見出し */
+  /* 店の表：雨の夜の絵と、その横（縦長の画面では下）に見出し */
   .hero{display:grid;grid-template-columns:minmax(0,1fr)}
   .hero-ph{position:relative;overflow:hidden;order:-1;aspect-ratio:16/9;background:#0a0e15}
   .hero-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:51% 40%}
@@ -109,32 +109,40 @@
   .ame{position:absolute;inset:-170px -12px 0 0;pointer-events:none;animation:ame .62s linear infinite;
     background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='170' fill='none' stroke='%23c9d6e6' stroke-linecap='round'%3E%3Cpath d='M22 12l-3 22M71 58l-4 27M118 20l-2 16M160 96l-4 25M44 118l-3 19M96 132l-3 24M178 38l-2 14' stroke-opacity='.2' stroke-width='1'/%3E%3C/svg%3E")}
   .ame.a2{opacity:.6;background-size:133px 119px;background-position:40px 0;animation:ame2 .78s linear infinite}
+  .ame{opacity:.5}.ame.a2{display:none}   /* 店の表の絵（アニメ調）には細い雨が描いてあるので、動く雨は1枚だけ・薄く（二重に見せない。アプリのタイトルと同じ） */
   .yasumi .ame{animation-play-state:paused}
+  /* 看板の字：絵の看板には字が無いので、アプリのタイトル・ホームと同じ字組み（明朝・生成り・焦茶の影）で、絵の看板の位置に重ねる。位置は下のスクリプトが絵の置き方から出す */
+  .kanban{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+  .kanban b{position:absolute;display:flex;justify-content:space-between;transform:translate(-50%,-50%);font-family:var(--f-mincho);font-weight:800;line-height:1;color:#ece2c6;text-shadow:0 2px 0 rgba(58,42,34,.6);white-space:nowrap;visibility:hidden}
+  .kanban.on b{visibility:visible}
   @keyframes ame{to{transform:translate3d(-12px,170px,0)}}
   @keyframes ame2{to{transform:translate3d(-8px,119px,0)}}
 
-  /* 店の中：壁の写真に、品書きの札（数で見る翠） */
+  /* 店の中：壁の絵に、品書きの札（数で見る翠） */
   .naka{position:relative;overflow:hidden;height:min(41vw,560px);background:#26302a}
   .naka>picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
-  .fudas{position:absolute;right:max(var(--gut),calc(50% - 560px));top:min(7.5vw,104px);height:clamp(150px,17.5vw,236px);display:flex;flex-direction:row-reverse;gap:clamp(8px,1.4vw,18px);margin:0;padding:0;list-style:none}
-  .fuda{position:relative;width:clamp(56px,7.2vw,96px);height:100%;border-radius:1px;padding:22px 0 12px;writing-mode:vertical-rl;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;
+  /* 札は、壁の空の板（絵の幅の 38〜61.5%）より右の、何も描いていない壁に掛ける。板・電灯・棚に重ねない（絵の中の場所は tools/art/measure.py で測った値（measure.json）と同じ測り方）。
+     絵は幅いっぱい（高さは幅の半分）で上にそろえるので、絵の中の場所は画面の幅で決まる。広い画面では札は本文の幅より右（画面の右端近く）に出る */
+  .fudas{position:absolute;left:62%;right:var(--gut);top:min(7.5vw,104px);height:clamp(150px,17.5vw,236px);display:flex;flex-direction:row-reverse;gap:clamp(5px,1vw,19px);margin:0;padding:0;list-style:none}
+  .fuda{position:relative;flex:1 1 0;min-width:0;max-width:96px;height:100%;border-radius:1px;padding:22px 0 12px;writing-mode:vertical-rl;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;
     font-family:var(--f-mincho);transform-origin:50% 6px;transform:rotate(var(--r,0deg));filter:brightness(var(--lit,.9)) drop-shadow(3px 5px 5px rgba(0,0,0,.5))}
   .fuda::before{content:"";position:absolute;left:50%;top:7px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#6b5238;box-shadow:0 1px 1px rgba(0,0,0,.5),inset 1px 1px 1px rgba(255,255,255,.35)}
-  .fuda b{font-size:clamp(25px,3.8vw,52px);font-weight:800;letter-spacing:.06em;line-height:1.1;white-space:nowrap}
+  .fuda b{font-size:clamp(20px,2.6vw,40px);font-weight:800;letter-spacing:.06em;line-height:1.1;white-space:nowrap}
   .fuda small{font-size:clamp(11px,1.15vw,14px);line-height:1.25;color:var(--sumi-u);white-space:nowrap;font-family:var(--f-ui);letter-spacing:.02em}
   .fuda.main{color:var(--shu-d)}
   /* 電灯は左にあるので、左の札ほど明るい。掛け方は1枚ずつ少し違う */
   .fuda:nth-child(1){--lit:.82;--r:.5deg}.fuda:nth-child(2){--lit:.84;--r:-.7deg}.fuda:nth-child(3){--lit:.87;--r:.3deg}
   .fuda:nth-child(4){--lit:.9;--r:-.4deg}.fuda:nth-child(5){--lit:.93;--r:.8deg}.fuda:nth-child(6){--lit:.96;--r:-.5deg}
   @media (max-width:599px) and (orientation:portrait){
-    /* 縦長の画面：電灯の下に札、その下に酒瓶とカウンター */
+    /* 縦長の画面（絵は home-p）：電灯の下、左の棚と酒瓶（絵の幅の 0〜27.5%）より右に札。その下にカウンター。壁の小さな空の板（絵の 47.5〜80%・高さ 40〜46.5%）は札の後ろに入る */
     .naka{height:122vw}
-    .fudas{left:var(--gut);right:var(--gut);top:41vw;height:max(36vw,122px);justify-content:space-between;gap:6px}
-    .fuda{flex:1 1 0;width:auto;max-width:96px}
-    .fuda b{font-size:clamp(22px,6.6vw,40px)}.fuda small{font-size:clamp(10.5px,2.7vw,14px)}
+    .fudas{left:26vw;right:var(--gut);top:46vw;height:max(50vw,150px);gap:4px}
+    .fuda{max-width:none}
+    .fuda b{font-size:clamp(16px,5.2vw,32px)}.fuda small{font-size:clamp(9.5px,2.6vw,13px)}
     .fuda:nth-child(n){--lit:.9}
   }
 
+  @media (max-width:759px) and (orientation:landscape){.fudas{gap:4px}.fuda b{font-size:17px}.fuda small{font-size:10px}}   /* 幅の狭い横画面：札が細いので、字を一段小さく（小さい字が札の端に掛からない） */
   /* 節 */
   section{padding:clamp(44px,6vw,76px) 0;scroll-margin-top:60px}
   .head{max-width:760px;margin:0 0 30px}
@@ -143,7 +151,7 @@
   .shot img{width:100%;height:auto;aspect-ratio:1400/646;object-fit:cover;border-radius:3px;box-shadow:0 2px 4px rgba(0,0,0,.4),0 10px 20px rgba(0,0,0,.3);background:#0d1310}
   .shot figcaption{margin-top:9px;font-size:13px;color:var(--ji-u)}
 
-  /* 特徴：卓の写真を大きく。書き込みは、写真の外から線で指す */
+  /* 特徴：卓の画面写真を大きく。書き込みは、写真の外から線で指す（上は右上の「オーラス」の帯、下は左下の待ちの札） */
   .taku{display:grid;margin:0 0 clamp(30px,4.6vw,52px)}
   .taku figcaption{display:contents}
   .taku .shot{grid-row:2}
@@ -156,7 +164,7 @@
   .mittsu p{margin:0;font-size:14.5px;color:var(--ji-p)}
   @media (min-width:860px){.mittsu{grid-template-columns:repeat(3,1fr)}}
 
-  /* 物語：会話の写真に、縦書きの目次を重ねる */
+  /* 物語：会話の画面写真に、縦書きの目次を重ねる */
   .split{display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
   @media (min-width:940px){.split{grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);gap:56px;align-items:start}}
   .split .lead{color:var(--ji-p)}
@@ -166,7 +174,7 @@
   .mokuji{list-style:none;margin:14px 0 0 auto;padding:17px 15px 15px;max-width:100%;writing-mode:vertical-rl;font-size:13.5px;line-height:1.75;letter-spacing:.06em}
   .mokuji b{font-family:var(--f-mincho);font-weight:700;margin-inline-end:.7em}
   .mokuji li:not(.p2)+.p2{margin-block-start:10px;padding-block-start:10px;border-block-start:1px dotted var(--kei-k)}   /* ここから第二部 */
-  @media (max-width:374px){.mokuji{font-size:13px;line-height:1.65;padding:16px 12px 14px}}   /* 幅の狭い画面でも、12行が紙に収まるように詰める */
+  @media (max-width:374px){.mokuji{font-size:13px;line-height:1.65;padding:16px 12px 14px}}   /* 幅の狭い画面でも、11行が紙に収まるように詰める */
   @media (max-width:339px){.mokuji{font-size:12px;line-height:1.6;padding:14px 10px 12px}.mokuji li:not(.p2)+.p2{margin-block-start:7px;padding-block-start:7px}}
   @media (min-width:480px){.mokuji{font-size:15px;line-height:1.9;padding:20px 20px 18px;margin:-58px 22px 0 auto}}   /* 写真の右下に、紙を重ねる */
 
@@ -260,7 +268,7 @@
     <div class="hero-in">
       <p class="kind">4人打ち麻雀</p>
       <h1><span class="nw">物語で覚える、</span><br><span class="nw">本格4人打ち麻雀。</span></h1>
-      <p class="lead">駅裏の小さな雀荘「翠」。店主に牌の見方から教わり、常連と打ち、やがて街の卓へ。物語で学べる、常連と打てる、みんなで打てる麻雀です。</p>
+      <p class="lead">駅裏の小さな雀荘、翠。店主に牌の見方から教わり、常連と打ち、やがて街の卓へ。物語で学べる、常連と打てる、みんなで打てる麻雀です。</p>
       <div class="ctas">
         <a class="btn" href="../">ブラウザで遊ぶ（無料）</a>
         <a class="tlink" href="#features">特徴を見る</a>
@@ -269,15 +277,16 @@
         <li>登録なし</li>
         <li>広告・課金なし</li>
         <li>iPhone・Android・PC</li>
-        <li>オフラインでも遊べる</li>
+        <li>通信なしでも遊べる</li>
       </ul>
     </div>
   </div>
   <div class="hero-ph">
     <picture>
       <source media="(orientation:portrait)" srcset="../art/title-p.webp" width="800" height="1390">
-      <img src="../art/title-l.webp" width="1536" height="864" fetchpriority="high" alt="雨の夜の、雀荘「翠」の店の表。木の看板に「雀荘 翠」の字、緑ののれん、明かりのもれる格子戸">
+      <img src="../art/title-l.webp" width="1536" height="864" fetchpriority="high" alt="雨の夜の、翠の店の表を描いた絵。軒の上の木の看板に「雀荘 翠」の字、緑ののれん、明かりのもれる格子戸">
     </picture>
+    <div class="kanban" aria-hidden="true" data-k="title"><b><span>雀</span><span>荘</span><span>翠</span></b></div>
     <div class="ame" aria-hidden="true"></div><div class="ame a2" aria-hidden="true"></div>
   </div>
 </div>
@@ -287,11 +296,12 @@
     <source media="(max-width:599px) and (orientation:portrait)" srcset="../art/home-p.webp" width="800" height="1378">
     <img src="../art/home-l.webp" width="1536" height="768" alt="">
   </picture>
+  <div class="kanban" aria-hidden="true" data-k="home"><b><span>雀</span><span>荘</span><span>翠</span></b></div>
   <ul class="fudas">
-    <li class="fuda main"><b><span class="tcy">10</span>章</b><small>＋第<span class="tcy">0</span>章・終章</small></li>
+    <li class="fuda main"><b><span class="tcy">11</span>章</b><small>第<span class="tcy">0</span>章から第十章</small></li>
     <li class="fuda"><b><span class="tcy">9</span>つ</b><small>選択で変わる結末</small></li>
     <li class="fuda"><b><span class="tcy">15</span>人</b><small>個性ある登場人物</small></li>
-    <li class="fuda"><b><span class="tcy">8</span>つ</b><small>道場のレッスン</small></li>
+    <li class="fuda"><b><span class="tcy">8</span>つ</b><small>道場の稽古</small></li>
     <li class="fuda"><b><span class="tcy">42</span>種</b><small>役図鑑</small></li>
     <li class="fuda"><b><span class="tcy">40</span>個</b><small>実績</small></li>
   </ul>
@@ -302,7 +312,7 @@
     <div class="head"><h2><span class="ib">はじめての一局から、</span><span class="ib">オーラスの一打まで。</span></h2>
       <p class="lead">ルールを知らなくても大丈夫。知っている人には、ちゃんと本格的。</p></div>
     <figure class="taku">
-      <div class="shot"><img src="img/table.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="対局中の卓を斜め上から見たところ。板の間に置いた卓の緑の布の上に、相手の手牌と4人の捨て牌。左右と奥に、相手3人の顔と名札。左下に待ち牌と残り枚数、あがった時の点数の見込み（ロン3,900・ツモ1,300-2,600）、右上にオーラスの順位と点差が出ている"></div>
+      <div class="shot"><img src="img/table.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="対局中の卓を斜め上から見たところ。板の間に置いた卓の緑の布の上に、相手の手牌と4人の捨て牌。左右と奥に、相手3人の顔の絵と名札。左下に待ち牌と残り枚数、あがった時の点数の見込み（ロン3,900・ツモ1,300-2,600）、右上にオーラスの順位と点差が出ている"></div>
       <figcaption><span class="memo ue">オーラスの順位と条件</span><span class="memo shita">待ち・残り枚数・点数の見込み</span></figcaption>
     </figure>
     <div class="mittsu">
@@ -311,7 +321,7 @@
       <article><h3>本格ルール</h3>
         <p>符計算・赤ドラ・一発・裏ドラ・槍槓・ダブロン。途中流局・流し満貫・責任払い・西入・喰いタンは設定で切り替えられます。</p></article>
       <article><h3>どこでもすぐ遊べる</h3>
-        <p>ブラウザで開くだけ。ホーム画面に追加すればアプリのように起動し、ひとり用はオフラインでも遊べます。記録は端末の中だけ。</p></article>
+        <p>ブラウザで開くだけ。ホーム画面に追加すればアプリのように開き、ひとりで打つ時は通信なしでも遊べます。記録は端末の中だけ。</p></article>
     </div>
   </div>
 </section>
@@ -324,14 +334,14 @@
       <ul class="hitotsu">
         <li><span>主人公は3人から選ぶ（祖父の店を探す学生・大手チェーンの新人・元ギャンブラー）。生い立ちで難しさと物語が変わる</span></li>
         <li><span>集めた秘密と結末は「翠ノート」に。結末はあとから見返せる</span></li>
-        <li><span>詰まったら「おたすけモード」。相手が少し弱くなる</span></li>
+        <li><span>詰まったら、設定の「おたすけ」。物語の相手が少し弱くなる</span></li>
       </ul>
     </div>
     <div>
       <figure class="shot"><img src="img/story.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="物語の会話画面。卓の並ぶ店の中を背に、店主のマスターが笑って「いい待ちだ。リーチと言った瞬間、卓の空気が変わるのが分かったかい？」と話している"><figcaption>物語の会話</figcaption></figure>
       <ul class="mokuji kami" aria-label="章の一覧">
         <li><b>第<span class="tcy">0</span>章</b>はじめの一歩</li><li><b>第一章</b>翠の教え</li><li><b>第二章</b>腕試し</li><li><b>第三章</b>岐路</li><li><b>第四章</b>最後の一局</li><li><b>第五章</b>黒い手</li><li><b>第六章</b>白い塔</li>
-        <li class="p2"><b>第七章</b>弟子</li><li class="p2"><b>第八章</b>街の卓</li><li class="p2"><b>第九章</b>翡翠</li><li class="p2"><b>第十章</b>翠杯</li><li class="p2"><b>終章</b></li>
+        <li class="p2"><b>第七章</b>弟子</li><li class="p2"><b>第八章</b>街の卓</li><li class="p2"><b>第九章</b>翡翠</li><li class="p2"><b>第十章</b>翠杯</li>
       </ul>
     </div>
   </div>
@@ -342,14 +352,14 @@
     <div class="head"><h2><span class="ib">迷わないための、</span><span class="ib">四つの手すり。</span></h2>
       <p class="lead">覚えることが多い麻雀も、画面が一つずつ教えてくれます。慣れたら、対局中の「メニュー」で案内を消せます。</p></div>
     <div class="learn">
-      <article><figure class="shot"><img src="img/dojo.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="道場のレッスン。コーチが「リーチとロンを覚えよう」と説明している"></figure>
-        <h3>道場（8レッスン）</h3><p>牌のきほん・はじめての和了・リーチとロン・鳴きと守り・役とドラ・フリテン・点数の見方・七対子。卓の上で、手を動かして覚えます。</p></article>
+      <article><figure class="shot"><img src="img/dojo.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="道場の稽古。立体の卓の左に、店主のマスターの顔と「リーチとロンを覚えよう」という説明。相手はシズカ・ゲン・ナオ"></figure>
+        <h3>道場（稽古8つ）</h3><p>牌のきほん・はじめてのあがり・リーチとロン・鳴きと守り・役とドラ・フリテン・点数の見方・七対子。卓の上で、手を動かして覚えます。</p></article>
       <article><figure class="shot"><img src="img/table.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="テンパイ中の卓。左下に待ち牌と残り枚数、その下にロンとツモの点数"></figure>
         <h3>待ちと点数の見込み</h3><p>テンパイすると、卓の左下に待ち牌と残り枚数、あがった時の点数が出ます。役がない待ちは「役なし」と警告し、フリテンも知らせます。</p></article>
       <article><figure class="shot"><img src="img/rank.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="順位と条件の画面。2着に抜かれるのはツモ500-1,000以上、直撃1,300以上などと出ている"></figure>
         <h3>順位と条件</h3><p>右上の順位をタップすると、この局のあがりで順位が入れ替わる条件を計算。ツモ・直撃・ほかから、本場と供託も含めて。</p></article>
       <article><figure class="shot"><img src="img/result.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="あがりの画面。緑の布に並んだ手牌と、紙の点数表。立直・一発・門前清自摸和・平和・ドラ2・赤ドラ1で18,000点、朱色の判で跳満"></figure>
-        <h3>初心者モードと、あがりの解説</h3><p>おすすめの捨て牌と「今やること」を案内。相手がリーチすると、手牌に当たりやすさの印が付きます。局が終わると、自分の打牌から「ここはこう切ると良かった」をひとつ教えてくれます。道場の「今日の1問」で毎日1問の「何を切る？」、戦績の「上達」で打ち方の正確さの移り変わりも見られます。自由対局では順位に応じて段位（入門→9級…→初段…→十段）が上がります。</p></article>
+        <h3>初心者の案内と、あがりの解説</h3><p>おすすめの捨て牌と「今やること」を案内。相手がリーチすると、手牌に当たりやすさの印が付きます。局が終わると、自分の打牌から「ここはこう切ると良かった」をひとつ教えてくれます。道場の「今日の何切る」で毎日1問、戦績の「上達」で打ち方の正確さの移り変わりも見られます。自由対局では順位に応じて段位（入門→9級…→初段…→十段）が上がります。</p></article>
     </div>
   </div>
 </section>
@@ -360,11 +370,11 @@
     <div class="shina kami">
       <i class="pin" style="left:12px" aria-hidden="true"></i><i class="pin" style="right:12px" aria-hidden="true"></i>
       <div class="row"><h3>自由対局</h3><p>常連3人と半荘・東風戦。CPUの強さは やさしい／ふつう／つよい／鬼。相手も選べます。</p></div>
-      <div class="row"><h3>みんなで対戦</h3><p>部屋コードでオンライン対戦（空いた席はCPU）。1台の端末で交代しながら遊ぶこともできます。</p></div>
+      <div class="row"><h3>みんなで</h3><p>部屋コードでオンライン対局（空いた席はCPU）。1台の端末で交代しながら遊ぶこともできます。</p></div>
       <div class="row"><h3>今日の一局</h3><p>毎日同じ配牌で一局勝負。自己ベストと連続日数が残ります。</p></div>
-      <div class="row"><h3>戦績・段位・着せ替え</h3><p>順位・和了率・放銃率・リーチ率などの戦績、段位、相手ごとの勝ち負け（ライバル）、あがった役の図鑑（42種）、実績（40個）。段位や実績で、卓の色と牌の背の着せ替え（12種）が増えます。</p></div>
+      <div class="row"><h3>戦績・段位・着せ替え</h3><p>順位・あがり率・振り込み率・リーチ率などの戦績、段位、相手ごとの勝ち負け（ライバル）、あがった役の図鑑（42種）、実績（40個）。段位や実績で、卓の布と牌の背の着せ替え（12種）が増えます。</p></div>
       <div class="row"><h3>局のふりかえり</h3><p>局が終わったら、全員の手牌・鳴き・待ち・打牌の流れを確かめられます。</p></div>
-      <div class="row"><h3>相手の手帳</h3><p>同じ相手との記録（リーチ率・鳴き率・和了率）で、相手の癖が見えてきます。</p></div>
+      <div class="row"><h3>相手ごとの記録</h3><p>同じ相手との記録（リーチ率・鳴き率・あがり率）で、相手の癖が見えてきます。戦績の「ライバル」で見られます。</p></div>
     </div>
   </div>
 </section>
@@ -375,12 +385,12 @@
       <div class="gnav"><button type="button" data-g="-1" aria-label="前の画面"><svg aria-hidden="true"><use href="#i-left"/></svg></button><button type="button" data-g="1" aria-label="次の画面"><svg aria-hidden="true"><use href="#i-right"/></svg></button></div></div>
     <div class="gallery" id="gal" tabindex="0" aria-label="画面の一覧（横にスクロール）">
       <figure class="shot"><img src="img/home.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="ホーム画面。店の中。酒瓶の並ぶ棚と電灯の下、カウンターの向こうでマスターが物語の続きを教えている。緑の壁に、物語・自由対局・みんなで・道場・翠ノートの札"><figcaption><b>ホーム</b>壁の札から、打ちたいものを選ぶ</figcaption></figure>
-      <figure class="shot"><img src="img/table.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="立体の卓で対局しているところ。相手の名札の上に顔が出ている"><figcaption><b>卓</b>牌も卓も立体。見る角度は、斜め・低め・真上の3つ</figcaption></figure>
+      <figure class="shot"><img src="img/table.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="立体の卓で対局しているところ。相手の名札の横に顔が出ている"><figcaption><b>卓</b>牌も卓も立体。見る角度は、斜め・低め・真上の3つ</figcaption></figure>
       <figure class="shot"><img src="img/result.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="あがりの画面。手牌と紙の点数表"><figcaption><b>あがり</b>紙の点数表に、役と点数。満貫からは朱色の判</figcaption></figure>
       <figure class="shot"><img src="img/story.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="物語の会話画面。店の中で話すマスター"><figcaption><b>物語</b>店主や常連との会話</figcaption></figure>
-      <figure class="shot"><img src="img/dojo.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="道場のレッスン"><figcaption><b>道場</b>コーチの案内で、卓の上で覚える</figcaption></figure>
+      <figure class="shot"><img src="img/dojo.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="道場の稽古"><figcaption><b>道場</b>マスターの案内で、卓の上で覚える</figcaption></figure>
       <figure class="shot"><img src="img/rank.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="順位と条件"><figcaption><b>順位と条件</b>オーラスの逆転条件を計算</figcaption></figure>
-      <figure class="shot"><img src="img/records.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="戦績の画面"><figcaption><b>戦績</b>順位の内訳や和了率、役図鑑と実績</figcaption></figure>
+      <figure class="shot"><img src="img/records.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="戦績の画面"><figcaption><b>戦績</b>順位の内訳やあがり率、役図鑑と実績</figcaption></figure>
     </div>
   </div>
 </section>
@@ -390,8 +400,8 @@
     <div class="head"><h2><span class="ib">一般的なルールを、</span><span class="ib">まるごと。</span></h2></div>
     <div class="kimari">
       <div class="row"><h3>基本</h3><p>4人打ち半荘（東風戦も可）。ツモ・ロン、リーチ（一発・裏ドラ）、ポン・チー・カン（暗槓・加槓・大明槓）、槍槓、ダブロン、フリテン。</p></div>
-      <div class="row"><h3>点数</h3><p>符計算あり、切り上げ満貫なし、役満は複合しても役満1つ分。本場・供託・トビ。点数の計算は点数表と機械的に突き合わせています。</p></div>
-      <div class="row"><h3>設定で切り替え</h3><p>赤ドラ、途中流局（九種九牌・四風連打・四家立直・四槓散了）、流し満貫、責任払い、延長（西入）、アガリやめ、喰いタン。</p></div>
+      <div class="row"><h3>点数</h3><p>符計算あり、切り上げ満貫なし、役満は重なっても役満1つ分。本場・供託・トビ。点数の計算は点数表と機械的に突き合わせています。</p></div>
+      <div class="row"><h3>設定で切り替え</h3><p>赤ドラ、途中流局（九種九牌・四風連打・四家立直・四槓散了）、流し満貫、責任払い、延長（西入）、あがりやめ、喰いタン。</p></div>
       <div class="row"><h3>打ちやすさ</h3><p>牌は、2回タップするか、上へはじいて捨てます。自動でロン・ツモ、鳴きの確認（役の見込みがある時だけ）、リーチ後の自動ツモ切り、牌を大きめ、速さ3段階。立体の卓は、平面にもできます。</p></div>
     </div>
   </div>
@@ -402,10 +412,10 @@
     <div class="head"><h2>よくある質問</h2></div>
     <div class="faq">
       <details><summary>本当に無料ですか？</summary><p>無料です。広告・課金・アカウント登録はありません。</p></details>
-      <details><summary>麻雀をまったく知りません</summary><p>ホームの「物語」の札から。第0章で、牌の見方・ツモと捨て牌・あがりの形を実際に打ちながら覚えます。道場の8レッスンでも基礎を学べます。</p></details>
-      <details><summary>スマホではどう遊びますか？</summary><p>横画面で遊ぶ作りです。ブラウザの共有メニューから「ホーム画面に追加」すると、アプリのように全画面で起動し、ひとり用はオフラインでも遊べます。</p></details>
+      <details><summary>麻雀をまったく知りません</summary><p>ホームの「物語」の札から。第0章で、牌の見方・ツモと捨て牌・あがりの形を実際に打ちながら覚えます。道場の8つの稽古でも基礎を学べます。</p></details>
+      <details><summary>スマホではどう遊びますか？</summary><p>横向きで遊ぶ作りです。ブラウザの共有メニューから「ホーム画面に追加」すると、アプリのように全画面で開き、ひとりで打つ時は通信なしでも遊べます。</p></details>
       <details><summary>記録はどこに保存されますか？</summary><p>物語の進み・戦績・設定は、すべて端末の中（ブラウザの保存領域）にあります。外部には送りません。別の端末へは「引き継ぎコード」で移せます。</p></details>
-      <details><summary>通信はしますか？</summary><p>ひとり用と「1台で交代」は通信しません。「みんなで対戦」のオンラインを選んだ時だけ、相手とつながるための通信をします。詳しくは<a href="../support.html#privacy">プライバシーポリシー</a>へ。</p></details>
+      <details><summary>通信はしますか？</summary><p>ひとりで打つ時と「1台で交代」は通信しません。「みんなで」のオンラインを選んだ時だけ、相手とつながるための通信をします。詳しくは<a href="../support.html#privacy">プライバシーポリシー</a>へ。</p></details>
     </div>
   </div>
 </section>
@@ -441,7 +451,19 @@
     ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(n => el.addEventListener(n, up));
   });
   addEventListener('pageshow', () => document.querySelectorAll('.down').forEach(el => el.classList.remove('down')));   // 戻ってきた時に、沈んだまま残さない
-  // 雨：写真が画面の外にある間は止める
+  // 看板の字：絵（object-fit:cover）の置き方から、絵の看板の位置を出して重ねる。値はアプリの index.html（--title-l-sx など）と同じ
+  const SIGN = { title: { l: [1536 / 864, .508, .231, .26, .51, .40], p: [800 / 1390, .507, .342, .47, .5, .55], pq: '(orientation:portrait)' },
+                 home: { l: [1536 / 768, .498, .334, .16, .5, 0], p: null, pq: '(max-width:599px) and (orientation:portrait)' } };
+  const signs = [...document.querySelectorAll('.kanban')];
+  const placeSigns = () => signs.forEach(k => {
+    const S = SIGN[k.dataset.k], v = matchMedia(S.pq).matches ? S.p : S.l, box = k.parentNode, b = k.firstElementChild;
+    k.classList.toggle('on', !!v); if (!v) return;   // 縦長の店の中は、壁の板が品書きの札の後ろに入るので字を出さない
+    const W = box.clientWidth, H = box.clientHeight, [ar, sx, sy, sw, px, py] = v, bw = Math.max(W, H * ar), bh = bw / ar;
+    const x0 = (W - bw) * px, y0 = (H - bh) * py;
+    b.style.left = (x0 + sx * bw) + 'px'; b.style.top = (y0 + sy * bh) + 'px'; b.style.width = (sw * bw) + 'px'; b.style.fontSize = (bw * sw * .22) + 'px';
+  });
+  placeSigns(); addEventListener('resize', placeSigns); if ('ResizeObserver' in window) signs.forEach(k => new ResizeObserver(placeSigns).observe(k.parentNode));
+  // 雨：店の表の絵が画面の外にある間は止める
   const ph = document.querySelector('.hero-ph');
   if (ph && io && !reduce) new IntersectionObserver(es => es.forEach(en => ph.classList.toggle('yasumi', !en.isIntersecting))).observe(ph);
   // 判：最後の紙が見えた時に、1回だけ押す

@@ -4,7 +4,7 @@
 import json, os
 OUT = os.path.dirname(os.path.abspath(__file__))
 PDF_NAME = '麻雀_社内説明.pdf'
-APP, DATE, N = '麻雀 4人打ち', '2026-12-21', 9
+APP, DATE, N = '麻雀 4人打ち', '2026-12-22', 9
 
 BG, BG1, BG2, FELT = '#111713', '#18211c', '#212d26', '#234535'
 GOLD, GOLDH, GOLDD, TEAL, SHU = '#c9a961', '#e3cd97', '#8a7440', '#4fbfa8', '#b8524a'
@@ -126,24 +126,24 @@ files['S02.dc.html'] = slide(2, body, '01 · ねらい', '麻雀は「覚える�
 
 # ---------- 03 全体像 ----------
 doors = [
- ('book', '道場', '8レッスン。牌のきほん／初あがり／リーチとロン／鳴きと守り／役とドラ／上級（フリテン・点数・七対子）。クイズとクリア称号つき。', '初めての人はここから'),
- ('story', 'ストーリー「雀荘 翠」', '店主と常連に教わりながら、会話で学び、対局で試す。第0章と全十章。出自で難易度が変わり、結末は9つ。', '遊びながら覚える本体'),
- ('table', '自由対局・みんなで対戦', 'CPU3人と半荘（強さは4段階）。「みんなで対戦」なら1台を回して、またはオンラインで友だちと最大4人。空いた席にはCPUが入る。', '覚えたら腕試し'),
+ ('book', '道場', '稽古8つ。牌のきほん／はじめてのあがり／リーチとロン／鳴きと守り／役とドラ／上級（フリテン・点数・七対子）。教えるのは店主で、卓は立体。称号つき。', '初めての人はここから'),
+ ('story', '物語「雀荘 翠」', '店主と常連に教わりながら、会話で学び、立体の卓で試す。第0章と全十章。出自で難しさが変わり、結末は9つ。', '遊びながら覚える本体'),
+ ('table', '自由対局・みんなで', '常連3人と半荘（強さは4段階）。「みんなで」なら1台を回して、またはオンラインで友だちと最大4人。空いた席にはCPUが入る。', '覚えたら腕試し'),
 ]
 items = [felt(head_row(ICON[i], t, 26) + p(d, 16, INK, 1.8) + '<div style="margin-top:auto">%s</div>' % tag(k), 'min-height:300px') for i, t, d, k in doors]
 body = grid(3, items, 22) + ('<div style="display:flex;align-items:center;gap:16px;background:%s;color:#1b1a16;border-radius:10px;padding:18px 26px">'
                              '<span class="fd" style="font-size:24px;font-weight:700">起動はタイトル → ホーム。どこから入っても、同じ卓に戻る。</span>'
-                             '<span style="font-size:17px;color:#5e5c54">ホームでは、壁の札から行き先を選ぶ。初心者の案内・おたすけモード・画面の見方ツアーが3つの入口すべてを支える。</span></div>') % IVORY
-files['S03.dc.html'] = slide(3, body, '02 · 全体像', '道場・物語・自由対局／対戦、3つの入口')
+                             '<span style="font-size:17px;color:#5e5c54">ホームでは、壁の札から行き先を選ぶ。初心者の案内・おたすけ・画面の見方が3つの入口すべてを支える。</span></div>') % IVORY
+files['S03.dc.html'] = slide(3, body, '02 · 全体像', '道場・物語・自由対局／みんなで、3つの入口')
 
 # ---------- 04 物語 ----------
 chapters = [
  ('序章 / 第0章', '主人公えらび / はじめの一歩', '名前と出自を選ぶ（出自が難易度）。続く全3節で、麻雀が何をするゲームかを体験', '入門'),
- ('第一章', '翠の教え（全8節）', '牌のきほんから押し引きまで。節の後に「1局だけ実戦」を選べる', 'レッスン'),
+ ('第一章', '翠の教え（全8節）', '牌のきほんから押し引きまで。節の後に「1局だけ実戦」を選べる', '稽古'),
  ('第二章', '腕試し（3戦）', 'ハヤト→シズカ→ゲン。賭けを受けると相手が最強に。流儀を制すとスキルを託される', 'ボス戦'),
  ('第三章', '岐路', 'チェーン店の買収。「翠を守る」か「新しい翠」かで分岐', '分岐'),
  ('第四章', '最後の一局', 'マスター戦。結末は4つ。真エンドは出自で締めが変わる', '結末'),
- ('第五章 / 第六章', '黒い手 / 白い塔', 'イカサマをする地上げ屋、手読みをする黒幕。クリア後に解放される追加章', '追加章'),
+ ('第五章 / 第六章', '黒い手 / 白い塔', 'イカサマをする地上げ屋、手読みをする黒幕。第四章を終えると開く追加章', '追加章'),
  ('第七章〜第十章', '第二部「翠、継ぐ者」', '弟子を教え、二人一組の対抗戦へ。隣町の雀荘との因縁を経て、翠杯の決勝まで。結末は3つ', '第二部'),
 ]
 rows = ''
@@ -152,7 +152,7 @@ for c, t, d, k in chapters:
              '<span class="fd" style="font-size:16px;font-weight:700;color:%s">%s</span>'
              '<span style="font-size:15px;line-height:1.55;color:%s"><b style="color:%s">%s</b>　%s</span>%s</div>') % (LINE, GOLD, c, MUTED, INK, t, d, tag(k, TEAL, 'rgba(79,191,168,.14)'))
 left = card('<div style="display:flex;flex-direction:column">%s</div>' % rows, 'padding:8px 24px 6px')
-vn = felt(head_row(ICON['eye'], 'ビジュアルノベル風の会話', 21) + p('場所の写真（店内・閉店後・路地・白い塔など8か所）の前に、人物の写真が立つ。登場人物15人と主人公3人で、場面に合わせて表情が変わる。名前札、下に出る文章、選択肢。対局のときだけ雀卓に戻る。写真は手元の画像生成で作った物で、実在の人物・店ではない。', 15, INK, 1.75), 'flex:1')
+vn = felt(head_row(ICON['eye'], 'ビジュアルノベル風の会話', 21) + p('場所の絵（店内・閉店後・路地・白い塔など8か所）の前に、人物の絵が立つ。どちらもアニメ調（セル画のような線と2段の塗り）。登場人物15人と主人公3人で、場面に合わせて表情が変わる。名札、下に出る文章、選択肢。教わる場面も、対局は立体の卓。絵は手元の画像生成で描いた物で、実在の人や作品に似せる指示はしていない。', 15, INK, 1.75), 'flex:1')
 note = felt(head_row(ICON['heart'], '翠ノート', 21) + p('出自・秘密・結末を集める収集ページ（29ページ）。「物語を最初から」で主人公を変えて、別の結末を見に行ける。', 15, INK, 1.75), 'flex:1')
 right = '<div style="display:flex;flex-direction:column;gap:16px">%s%s</div>' % (vn, note)
 body = '<div style="display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;flex:1;align-content:stretch">%s%s</div>' % (left, right)
@@ -160,12 +160,12 @@ files['S04.dc.html'] = slide(4, body, '03 · 物語', '雀荘 翠 ── 会話�
 
 # ---------- 05 初心者の助け ----------
 helps = [
- ('tour', '画面の見方ツアー', '12ステップ。手牌・河・名札・残り枚数・ドラ・順位・ゲージ・ボタンを順に光らせて説明。第二節の冒頭で一度だけ自動、以後はホームやメニューから'),
- ('hand', '手番ガイドとおすすめ牌', 'メニューの「初心者の案内」を出していると、自分の番に案内とおすすめの牌が出る。相手のリーチ中は「現物」に切り替わり、押し引きを説明'),
+ ('tour', '画面の見方', '12段。手牌・河・名札・残り枚数・ドラ・順位・ゲージ・ボタンを、立体の卓の上で順に指して説明。第二節の冒頭で一度だけ自動、以後はホームやメニューから'),
+ ('hand', '手番の案内とおすすめ牌', 'メニューの「初心者の案内」を出していると、自分の番に案内とおすすめの牌が出る。相手のリーチ中は「現物」に切り替わり、押し引きを説明'),
  ('eye', 'いまの手を見る', '何シャンテン・待ち・フリテン、できている組、狙える役とその理由、おすすめの捨て牌と理由'),
- ('tap', '役名をタップで説明', '和了画面で役名を押すと解説。「なぜ上がれたか」がその場でわかる'),
+ ('tap', '役名をタップで説明', 'あがりの紙で役名を押すと解説。「なぜあがれたか」がその場でわかる'),
  ('book', 'ルールブック', 'はじめに／役（牌の例つき）／鳴きと守り／点数／用語のタブ式。対局の途中でも開ける'),
- ('heart', 'おたすけモード', '物語の相手が1段階弱くなり、スキルゲージが1.5倍溜まる。対局中に切り替えても反映'),
+ ('heart', '設定の「おたすけ」', '物語の相手が1段階弱くなり、スキルゲージが1.5倍溜まる。対局中に切り替えても反映'),
 ]
 items = [card(head_row(ICON[i], t, 21) + p(d, 15, MUTED, 1.7), 'min-height:170px') for i, t, d in helps]
 files['S05.dc.html'] = slide(5, grid(3, items), '04 · 初心者の助け', '見て、聞いて、試せる')
@@ -177,11 +177,11 @@ tsumo = tile('九', MAN, 36, 52, 19)
 hand_html = ('<div style="display:flex;flex-direction:column;gap:14px;align-items:flex-start">'
              '<div style="display:flex;gap:3px;align-items:flex-end">%s<div style="width:10px"></div>%s</div>'
              '<div style="display:flex;gap:8px;flex-wrap:wrap">%s%s%s</div>'
-             '<div style="font-size:14px;color:%s;line-height:1.7">牌の絵は、写真ではなくプログラムで描いている（写真を使うのは人物と背景だけ）。</div></div>') % (tiles, tsumo, tag('三色同順'), tag('平和'), tag('門前清自摸和'), MUTED)
+             '<div style="font-size:14px;color:%s;line-height:1.7">牌の絵はプログラムで描いている（人物と同じ焦茶の線と2段の塗り。画像を使うのは人物と背景の絵だけ）。</div></div>') % (tiles, tsumo, tag('三色同順'), tag('平和'), tag('門前清自摸和'), MUTED)
 felt_hand = felt(head_row(ICON['table'], '例：三色同順・平和・ツモ', 20) + hand_html, 'padding:22px 24px 18px')
 rules = [
- '半荘（東場〜南場）。ツモ／ロン、立直（一発・裏ドラ）、ダブル立直',
- 'ポン・チー・カン（暗槓・加槓・大明槓）、槍槓、ダブロン、赤ドラ（ON/OFF）',
+ '半荘（東場〜南場）。ツモ／ロン、リーチ（一発・裏ドラ）、ダブルリーチ',
+ 'ポン・チー・カン（暗槓・加槓・大明槓）、槍槓、ダブロン、赤ドラ（入・切）',
  '符計算と点数、本場・供託、フリテン（鳴かれた捨て牌も判定）',
  '役は42種。国士無双・四暗刻・大三元から、九蓮宝燈・天和まで',
  'CPUに性格3種と強さ4段階（やさしい〜鬼）、対局速度3段階',
@@ -193,30 +193,30 @@ files['S06.dc.html'] = slide(6, body, '05 · 本格ルール', 'ルールは本�
 
 # ---------- 07 演出と音 ----------
 fx = [
- ('spark', '和了演出', '手牌が1枚ずつ倒れ、紙の点数表に役が順に出て、点数が数え上がる。満貫などは朱色の判を押す。タップで省略できる。'),
- ('motion', '打牌と宣言', '卓は立体。牌は「持ち上げる → 運ぶ → 置く」で動き、置いた瞬間に音が鳴る。リーチ・ロン・ツモと「○○ 戦」は、顔の写真が横切るカットイン。'),
+ ('spark', 'あがりの演出', '手牌が1枚ずつ倒れ、紙の点数表に役が順に出て、点数が数え上がる。満貫などは朱色の判を押す。タップで省略できる。'),
+ ('motion', '打牌と宣言', '卓は立体で、人物と同じアニメ調の線と塗り。牌は「持ち上げる → 運ぶ → 置く」で動き、置いた瞬間に音が鳴る。リーチ・ロン・ツモと「○○ 戦」は、顔の絵が帯で横切る。'),
  ('music', '音はすべて生成', 'BGM・効果音・店の環境音は、その場で作って鳴らす（Web Audio）。BGMは10曲。場面ごとに替わり、対局の曲は相手のリーチやオーラスで表情が変わる。音源ファイルは0。'),
 ]
 items = [paper(head_row(ICON[i], t, 28, '#1b1a16', GOLDD) + p(d, 16.5, '#3b3a34', 1.85), 'min-height:250px') for i, t, d in fx]
 body = grid(3, items, 20) + ('<div style="display:flex;gap:24px;align-items:center">'
-    '<div style="flex:1;font-size:17px;color:%s;line-height:1.7">中身は <b style="color:%s">本体のHTML（約850KB）＋立体の卓の部品（約600KB）＋写真90枚（約2.4MB）</b>。音源ファイルは0。一度開けば端末に控えが残り、ひとりで遊ぶ間は通信なしで動く。</div>'
-    '<div style="font-size:14px;color:%s;line-height:1.7;max-width:420px;border-left:1px solid %s;padding-left:20px">人物と背景の写真は、手元の画像生成で作った物（実在の人物・店ではない）。作り方は tools/art/README.md に残してある。牌はプログラムで描く。</div></div>') % (MUTED, INK, MUTED, LINE2)
+    '<div style="flex:1;font-size:17px;color:%s;line-height:1.7">中身は <b style="color:%s">本体のHTML（約960KB）＋立体の卓の部品（約600KB）＋絵89枚（約2.9MB）</b>。音源ファイルは0。一度開けば端末に控えが残り、ひとりで遊ぶ間は通信なしで動く。</div>'
+    '<div style="font-size:14px;color:%s;line-height:1.7;max-width:420px;border-left:1px solid %s;padding-left:20px">人物と背景の絵は、手元の画像生成で描いた物（実在の人や作品に似せる指示はしていない）。作り方は tools/art/README.md に残してある。牌はプログラムで描く。</div></div>') % (MUTED, INK, MUTED, LINE2)
 files['S07.dc.html'] = slide(7, body, '06 · 演出と音', '手応えは、音と動きで作る')
 
 # ---------- 08 現状 ----------
-done = ['Web版 完成・公開中（GitHub Pages）', 'タイトル（店の表）→ ホーム（店の中）。壁の札から 物語・自由対局・みんなで・道場・翠ノートへ', 'PWA対応。ホーム画面に追加すればアプリとして起動、オフラインで動く', '進捗・設定は端末内（localStorage）のみ。ひとり用は通信なし', 'みんなで対戦：1台で交代（2〜4人）／オンライン（部屋コードで最大4人。端末どうしで直接通信、部屋主が抜けても続行）', '道場8レッスン、物語は第0章と全十章（結末9つ）、自由対局、翠ノート29ページ', '初心者向け：ツアー・おたすけモード・いまの手を見る・ルールブック', '対局は立体の卓（設定で平面の卓にもできる）。人物と背景は写真。スマホは横向きで遊ぶ作りで、iPad にも対応', 'プレイテストで見つかった点数・フリテン・符の不具合を修正済み']
+done = ['Web版 完成・公開中（GitHub Pages）', 'タイトル（店の表）→ ホーム（店の中）。壁の札から 物語・自由対局・みんなで・道場・翠ノートへ。ほかの画面は店の帳面と紙', 'PWA対応。ホーム画面に追加すればアプリとして開き、通信なしで動く', '進捗・設定は端末内（localStorage）のみ。ひとり用は通信なし', 'みんなで：1台で交代（2〜4人）／オンライン（部屋コードで最大4人。端末どうしで直接通信、部屋主が抜けても続行）', '道場の稽古8つ、物語は第0章と全十章（結末9つ）、自由対局、翠ノート29ページ', '初心者向け：画面の見方・おたすけ・いまの手を見る・ルールブック', '対局は物語・稽古も立体の卓（設定で平面にもできる）。人物と背景はアニメ調の絵。スマホは横向きで遊ぶ作りで、iPad にも対応', 'プレイテストで見つかった点数・フリテン・符の不具合を修正済み']
 left = '<div style="display:flex;flex-direction:column;gap:9px">' + ''.join(check_line(d) for d in done) + '</div>'
 right = paper('<div class="fm" style="font-size:13px;color:#5e5c54">いま触れる</div>'
               '<div class="fd" style="font-size:22px;font-weight:700;line-height:1.3">kiyotake1229.github.io/mahjong/</div>'
-              '<div style="font-size:15px;line-height:1.8;color:#3b3a34">iPhone の Safari で開き、共有メニューから「ホーム画面に追加」。はじめての人は道場かストーリーの序章から。</div>'
-              '<div class="fm" style="display:flex;flex-wrap:wrap;gap:8px;border-top:1px dashed #cfc7b3;padding-top:14px;font-size:13px;color:#5e5c54"><span>ひとり用は通信なし</span><span>·</span><span>端末内保存</span><span>·</span><span>全部で約 4MB</span></div>', 'min-height:300px;justify-content:center')
+              '<div style="font-size:15px;line-height:1.8;color:#3b3a34">iPhone の Safari で開き、共有メニューから「ホーム画面に追加」。はじめての人は物語の序章から。</div>'
+              '<div class="fm" style="display:flex;flex-wrap:wrap;gap:8px;border-top:1px dashed #cfc7b3;padding-top:14px;font-size:13px;color:#5e5c54"><span>ひとり用は通信なし</span><span>·</span><span>端末内保存</span><span>·</span><span>アプリ本体 約 4.4MB</span></div>', 'min-height:300px;justify-content:center')
 body = '<div style="display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:40px;flex:1;align-content:start">%s%s</div>' % (left, right)
 files['S08.dc.html'] = slide(8, body, '07 · 現状', 'Web版は完成。いま触れる')
 
 # ---------- 09 次のステップ ----------
 road = [
- ('1', 'iOS 版の用意', 'Capacitor で包んだプロジェクト（ios-app/）は作成済み。触覚フィードバック、プライバシーと暗号化の申告、スクリーンショット15枚、申請文の下書きまで入っている。自動のビルド確認も通過', '済み'),
- ('2', '実機確認', 'Xcode 26 のある Mac でビルドして、iPhone・iPad で見る。立体の卓の滑らかさ、写真の出る速さ、音、振動、データの保存', '1〜2日'),
+ ('1', 'iOS 版の用意', 'Capacitor で包んだプロジェクト（ios-app/）は作成済み。触覚フィードバック、プライバシーと暗号化の申告、スクリーンショット15枚、申請文の下書きまで入っている。自動のビルド確認は 12-21 の版まで通過', '済み'),
+ ('2', '実機確認', 'Xcode 26 のある Mac でビルドして、iPhone・iPad で見る。立体の卓の滑らかさ、絵の出る速さ、音、振動、データの保存', '1〜2日'),
  ('3', '申請', '年齢制限 4+、カテゴリ「ゲーム（ボード／カード）」、プライバシーは「データを収集しません」。手順と申請文は ios-app/岩崎さんへの引き渡し手順.md にまとめてある', '—'),
 ]
 items = [card('<div class="fd" style="font-size:44px;font-weight:700;line-height:1;color:%s">%s</div><div class="fd" style="font-size:22px;font-weight:700">%s</div>%s<div class="fm" style="font-size:13px;color:%s;border-top:1px solid %s;padding-top:10px">目安 %s</div>' % (GOLD, n, t, p(d, 15, MUTED, 1.75).replace('<p style="', '<p style="flex:1;'), MUTED, LINE, w), 'min-height:270px') for n, t, d, w in road]
@@ -249,7 +249,9 @@ import subprocess
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 PDF = os.path.join(OUT, PDF_NAME)
 if os.path.exists(CHROME):
-    subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--no-pdf-header-footer', '--virtual-time-budget=8000',
+    import tempfile
+    prof = tempfile.mkdtemp(prefix='mj-deck-')   # この実行だけのプロファイル（いつもの Chrome と分ける）
+    subprocess.run([CHROME, '--headless=new', '--mute-audio', '--disable-gpu', '--no-pdf-header-footer', '--virtual-time-budget=8000', '--user-data-dir=' + prof,
                     '--print-to-pdf=' + PDF, 'file://' + os.path.join(OUT, 'deck.html')],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     print('pdf', PDF)

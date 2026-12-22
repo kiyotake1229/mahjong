@@ -24,8 +24,10 @@ on:
       - "icon-512-maskable.png"
       - "apple-touch-icon.png"
       - "favicon-32.png"
+      - "support.html"
       - "vendor/**"
       - "art/**"
+      - "tools/art/check.sh"
       - "ios-app/**"
       - "!ios-app/**/*.md"
       - "!ios-app/screenshots/**"
@@ -94,6 +96,10 @@ jobs:
           [ "$N" -gt 0 ] || { echo "::error::起動画面の画像（Splash.imageset の PNG）がありません"; exit 1; }
           grep -q 'sips -Z 2048 ios/App/App/Assets.xcassets/Splash.imageset/\*.png' package.json || { echo "::error::package.json の icons に、起動画面の画像を 2048px に縮める手順（sips -Z 2048）がありません"; exit 1; }
 
+      - name: Check art list
+        # 人物と背景の絵（art/*.webp）が、アプリ（index.html の PT_FACES・SCENE_NAME）と控え（sw.js の ART_FACES）の一覧と合っていること
+        run: bash ../tools/art/check.sh
+
       - name: Install packages
         run: npm ci
 
@@ -107,8 +113,9 @@ jobs:
         run: |
           set -euo pipefail
           test -s ios/App/App/public/index.html || { echo "::error::ios/App/App/public/index.html がありません（sync-web / cap sync を確認）"; exit 1; }
+          test -s ios/App/App/public/support.html || { echo "::error::ios/App/App/public/support.html がありません（アプリの「サポート・プライバシー」で開くページ。sync-web.sh を確認）"; exit 1; }
           test -s ios/App/App/public/vendor/three.min.js || { echo "::error::ios/App/App/public/vendor/three.min.js がありません（立体の卓の部品。sync-web.sh を確認）"; exit 1; }
-          test -s ios/App/App/public/art/master-calm.webp || { echo "::error::ios/App/App/public/art/ に写真がありません（人物と背景。sync-web.sh を確認）"; exit 1; }
+          test -s ios/App/App/public/art/master-calm.webp || { echo "::error::ios/App/App/public/art/ に人物と背景の絵がありません（sync-web.sh を確認）"; exit 1; }
           grep -q "PRODUCT_BUNDLE_IDENTIFIER = work.ltv.sui;" ios/App/App.xcodeproj/project.pbxproj || { echo "::error::Bundle ID が work.ltv.sui ではありません"; exit 1; }
           plutil -lint ios/App/App/Info.plist
           plutil -lint ios/App/App/PrivacyInfo.xcprivacy
@@ -143,8 +150,11 @@ jobs:
           APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/App.app"
           test -d "$APP" || { echo "::error::App.app ができていません"; exit 1; }
           test -s "$APP/public/index.html" || { echo "::error::アプリに index.html が入っていません"; exit 1; }
+          test -s "$APP/public/support.html" || { echo "::error::アプリに support.html（サポート・プライバシー）が入っていません"; exit 1; }
+          grep -q 'href="support.html"' "$APP/public/index.html" || { echo "::error::index.html に support.html へのリンクがありません（ファイル名が変わったら sync-web.sh も直す）"; exit 1; }
+          for f in icon-192.png favicon-32.png; do test -s "$APP/public/$f" || { echo "::error::support.html が読む $f がアプリに入っていません"; exit 1; }; done
           test -s "$APP/public/vendor/three.min.js" || { echo "::error::アプリに vendor/three.min.js（立体の卓の部品）が入っていません"; exit 1; }
-          test "$(ls "$APP"/public/art/*.webp | wc -l)" -eq "$(ls "$GITHUB_WORKSPACE"/art/*.webp | wc -l)" || { echo "::error::アプリに入っている写真の枚数が art/ と違います"; exit 1; }
+          test "$(ls "$APP"/public/art/*.webp | wc -l)" -eq "$(ls "$GITHUB_WORKSPACE"/art/*.webp | wc -l)" || { echo "::error::アプリに入っている絵（art/*.webp）の枚数が art/ と違います"; exit 1; }
           PB=/usr/libexec/PlistBuddy
           ID=$($PB -c "Print :CFBundleIdentifier" "$APP/Info.plist")
           [ "$ID" = "work.ltv.sui" ] || { echo "::error::Bundle ID が違います: $ID"; exit 1; }

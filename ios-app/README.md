@@ -5,18 +5,20 @@ Webアプリ本体（`../index.html`）をそのまま同梱した iOS アプリ
 - **ビルド・申請は岩崎さんが実施** → 手順は [`岩崎さんへの引き渡し手順.md`](岩崎さんへの引き渡し手順.md)
 - この README は開発側（アプリを作る人）向けのメモ
 
-## 現在の状態（2026-09-25）
+## 現在の状態（2026-12-22）
 
 | 項目 | 状態 |
 |------|------|
 | Capacitor プロジェクト | 構築済み（`work.ltv.sui` ／ 表示名「雀荘 翠」／ Capacitor 7） |
 | Xcode プロジェクト | 生成済み（`ios/App/App.xcworkspace`） |
-| Web アプリの同梱 | `npm run sync` で `../index.html` などを `ios/App/App/public/` にコピー |
+| Web アプリの同梱 | `npm run sync` で `../index.html`・`../vendor/three.min.js`（立体の卓）・`../art/`（人物と背景のアニメ調の絵 89枚）・`../support.html`（設定の「サポート・プライバシー」で開くページ）などを `ios/App/App/public/` にコピー。本体の版は 2026.12.22（docs #0062〜#0068）。`support.html` は 2026-12-22 から入れる（前は入れていなかったので、アプリの中では開けない作りだった。docs #0067） |
 | アプリアイコン・スプラッシュ | 生成済み（`assets/icon.png` 1024px 全面、`assets/logo.png` から）。起動画面の画像は 2048×2048（大きすぎると起動のときに真っ黒になる。docs #0055） |
 | ネイティブ機能 | 触覚フィードバック（`@capacitor/haptics`。本体の `haptic()` が使う） |
 | 画面の向き | 横向きのみ（`Info.plist` の `UISupportedInterfaceOrientations` を Landscape だけに。iPad も同じ＋`UIRequiresFullScreen`） |
 | CocoaPods | `pod install` 済み（4 pods）。Xcode のない環境で作ったので、**実機ビルドと動作確認は未実施** |
-| スクリーンショット | `screenshots/` に 3 サイズ×5 場面（`tools/screenshots.sh` で再生成） |
+| スクリーンショット | `screenshots/` に 3 サイズ×5 場面（`tools/screenshots.sh` で再生成）。2026-12-22 の画面（アニメ調の絵・立体の卓・帳面）で撮り直した。撮る場面の主人公の名前は「ソラ」（物語の人物ミナトと重ならないように。docs #0068） |
+| ビルド確認 | GitHub Actions（`.github/workflows/ios-build.yml`、Xcode 26）で署名なしのビルドが通ることを、2026-12-21 の版まで確認。2026-12-22 の版は公開の後に確認する（未確認）。2026-12-22 から、絵の一覧の突き合わせ（`tools/art/check.sh`）と、アプリの中に `support.html` が入っていることも確かめる |
+| 未対応 | アプリの中で、サポートページの「紹介ページ」リンク（`about/`）を押すと、アプリのホームが開く（紹介ページはアプリに入れていない。Capacitor が拡張子の無い道を `index.html` に回すため） |
 
 ## 構成
 
@@ -24,7 +26,7 @@ Webアプリ本体（`../index.html`）をそのまま同梱した iOS アプリ
 ios-app/
 ├── package.json              npm 設定（Capacitor 本体・iOS・Haptics・App）
 ├── capacitor.config.json     アプリID・名前・WebView の設定（contentInset: never＝安全域は本体の CSS が処理）
-├── sync-web.sh               ../ の Web 資産（index.html・アイコン・vendor/three.min.js・art/ の写真 など）を www/ にコピー
+├── sync-web.sh               ../ の Web 資産（index.html・support.html・アイコン・vendor/three.min.js・art/ の絵 など）を www/ にコピー。support.html や絵が無ければ止まる
 ├── assets/icon.png, logo.png アイコン元画像（1024px）
 ├── screenshots/              App Store 用スクリーンショット
 ├── www/                      同梱する Web 資産（自動生成・git 管理外）
@@ -46,4 +48,4 @@ bash ../tools/screenshots.sh   # スクリーンショットを撮り直す（No
 - `node_modules/` は 100MB 近くあり Dropbox の同期を重くする。使い終わったら消してよい（`npm install` で戻る）
 - `pod install` は UTF-8 の端末で実行する（`LANG=en_US.UTF-8` を付けると確実）
 - 本体を直したら **必ず `npm run sync`**。同梱されるのは `ios/App/App/public/` の中身で、`../index.html` を直しただけでは反映されない
-- オンライン対戦（みんなで対戦→オンライン）は通信する。プライバシーの説明は `../support.html#privacy`
+- オンラインの対局（みんなで→オンライン）は通信する。プライバシーの説明は `../support.html#privacy`
