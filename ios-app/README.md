@@ -17,7 +17,7 @@ Webアプリ本体（`../index.html`）をそのまま同梱した iOS アプリ
 | 画面の向き | 横向きのみ（`Info.plist` の `UISupportedInterfaceOrientations` を Landscape だけに。iPad も同じ＋`UIRequiresFullScreen`） |
 | CocoaPods | `pod install` 済み（4 pods）。Xcode のない環境で作ったので、**実機ビルドと動作確認は未実施** |
 | スクリーンショット | `screenshots/` に 3 サイズ×5 場面（`tools/screenshots.sh` で再生成）。2026-12-22 の画面（アニメ調の絵・立体の卓・帳面）で撮り直した。撮る場面の主人公の名前は「ソラ」（物語の人物ミナトと重ならないように。docs #0068） |
-| ビルド確認 | GitHub Actions（`.github/workflows/ios-build.yml`、Xcode 26）で署名なしのビルドが通ることを、2026-12-21 の版まで確認。2026-12-22 の版は公開の後に確認する（未確認）。2026-12-22 から、絵の一覧の突き合わせ（`tools/art/check.sh`）と、アプリの中に `support.html` が入っていることも確かめる |
+| ビルド確認 | GitHub Actions（`.github/workflows/ios-build.yml`、Xcode 26）で署名なしのビルドが通ることを、2026-12-22 の版（コミット `6265f08`）まで確認。2026-12-22 から、絵の一覧の突き合わせ（`tools/art/check.sh`）と、アプリの中に `support.html` が入っていることも確かめる |
 | 未対応 | アプリの中で、サポートページの「紹介ページ」リンク（`about/`）を押すと、アプリのホームが開く（紹介ページはアプリに入れていない。Capacitor が拡張子の無い道を `index.html` に回すため） |
 
 ## 構成
