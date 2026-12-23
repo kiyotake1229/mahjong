@@ -4,7 +4,7 @@
 import json, os
 OUT = os.path.dirname(os.path.abspath(__file__))
 PDF_NAME = '麻雀_社内説明.pdf'
-APP, DATE, N = '麻雀 4人打ち', '2026-12-22', 9
+APP, DATE, N = '麻雀 4人打ち', '2026-12-24', 9
 
 BG, BG1, BG2, FELT = '#111713', '#18211c', '#212d26', '#234535'
 GOLD, GOLDH, GOLDD, TEAL, SHU = '#c9a961', '#e3cd97', '#8a7440', '#4fbfa8', '#b8524a'
@@ -152,7 +152,7 @@ for c, t, d, k in chapters:
              '<span class="fd" style="font-size:16px;font-weight:700;color:%s">%s</span>'
              '<span style="font-size:15px;line-height:1.55;color:%s"><b style="color:%s">%s</b>　%s</span>%s</div>') % (LINE, GOLD, c, MUTED, INK, t, d, tag(k, TEAL, 'rgba(79,191,168,.14)'))
 left = card('<div style="display:flex;flex-direction:column">%s</div>' % rows, 'padding:8px 24px 6px')
-vn = felt(head_row(ICON['eye'], 'ビジュアルノベル風の会話', 21) + p('場所の絵（店内・閉店後・路地・白い塔など8か所）の前に、人物の絵が立つ。どちらもアニメ調（セル画のような線と2段の塗り）。登場人物15人と主人公3人で、場面に合わせて表情が変わる。名札、下に出る文章、選択肢。教わる場面も、対局は立体の卓。絵は手元の画像生成で描いた物で、実在の人や作品に似せる指示はしていない。', 15, INK, 1.75), 'flex:1')
+vn = felt(head_row(ICON['eye'], 'ビジュアルノベル風の会話', 21) + p('場所の絵（店内・路地・白い塔など8か所）の前で、二人までが向かい合って話す。言葉は下の木の帯の紙に出る。登場人物15人と主人公3人に、表情が7つずつ。話の山では、一枚絵（13枚）を大きく見せる。どれもアニメ調。教わる場面も、対局は立体の卓。絵は手元の画像生成で描いた物で、実在の人や作品に似せる指示はしていない。', 15, INK, 1.75), 'flex:1')
 note = felt(head_row(ICON['heart'], '翠ノート', 21) + p('出自・秘密・結末を集める収集ページ（29ページ）。「物語を最初から」で主人公を変えて、別の結末を見に行ける。', 15, INK, 1.75), 'flex:1')
 right = '<div style="display:flex;flex-direction:column;gap:16px">%s%s</div>' % (vn, note)
 body = '<div style="display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;flex:1;align-content:stretch">%s%s</div>' % (left, right)
@@ -193,13 +193,13 @@ files['S06.dc.html'] = slide(6, body, '05 · 本格ルール', 'ルールは本�
 
 # ---------- 07 演出と音 ----------
 fx = [
- ('spark', 'あがりの演出', '手牌が1枚ずつ倒れ、紙の点数表に役が順に出て、点数が数え上がる。満貫などは朱色の判を押す。タップで省略できる。'),
- ('motion', '打牌と宣言', '卓は立体で、人物と同じアニメ調の線と塗り。牌は「持ち上げる → 運ぶ → 置く」で動き、置いた瞬間に音が鳴る。リーチ・ロン・ツモと「○○ 戦」は、顔の絵が帯で横切る。'),
- ('music', '音はすべて生成', 'BGM・効果音・店の環境音は、その場で作って鳴らす（Web Audio）。BGMは10曲。場面ごとに替わり、対局の曲は相手のリーチやオーラスで表情が変わる。音源ファイルは0。'),
+ ('spark', 'あがりの演出', 'ツモは牌を卓に打ち付け、ロンは墨の線が走る。高い手ほど大きく。紙の点数表に役が順に出て、満貫からは朱色の判。役満は、役の名前を筆で書く。待つ演出はタップで飛ばせる。'),
+ ('motion', '打牌と宣言', '卓は立体で、人物と同じアニメ調の線と塗り。牌は「持ち上げる → 運ぶ → 置く」で動き、置いた瞬間に音が鳴る。リーチ・ロン・ツモは、勝負顔の帯が横切る。局の始まりは木の札、流局と終局にも短い演出。'),
+ ('music', '音はすべて生成', 'BGM・効果音・店の環境音は、その場で作って鳴らす（Web Audio）。BGMは22曲。場所・相手・局の進みで替わり、対局の曲は相手のリーチやオーラスで表情が変わる。音源ファイルは0。'),
 ]
 items = [paper(head_row(ICON[i], t, 28, '#1b1a16', GOLDD) + p(d, 16.5, '#3b3a34', 1.85), 'min-height:250px') for i, t, d in fx]
 body = grid(3, items, 20) + ('<div style="display:flex;gap:24px;align-items:center">'
-    '<div style="flex:1;font-size:17px;color:%s;line-height:1.7">中身は <b style="color:%s">本体のHTML（約960KB）＋立体の卓の部品（約600KB）＋絵89枚（約2.9MB）</b>。音源ファイルは0。一度開けば端末に控えが残り、ひとりで遊ぶ間は通信なしで動く。</div>'
+    '<div style="flex:1;font-size:17px;color:%s;line-height:1.7">中身は <b style="color:%s">本体のHTML（約1.1MB）＋立体の卓の部品（約600KB）＋絵159枚（約5.2MB）</b>。音源ファイルは0。一度開けば端末に控えが残り、ひとりで遊ぶ間は通信なしで動く。</div>'
     '<div style="font-size:14px;color:%s;line-height:1.7;max-width:420px;border-left:1px solid %s;padding-left:20px">人物と背景の絵は、手元の画像生成で描いた物（実在の人や作品に似せる指示はしていない）。作り方は tools/art/README.md に残してある。牌はプログラムで描く。</div></div>') % (MUTED, INK, MUTED, LINE2)
 files['S07.dc.html'] = slide(7, body, '06 · 演出と音', '手応えは、音と動きで作る')
 
@@ -209,13 +209,13 @@ left = '<div style="display:flex;flex-direction:column;gap:9px">' + ''.join(chec
 right = paper('<div class="fm" style="font-size:13px;color:#5e5c54">いま触れる</div>'
               '<div class="fd" style="font-size:22px;font-weight:700;line-height:1.3">kiyotake1229.github.io/mahjong/</div>'
               '<div style="font-size:15px;line-height:1.8;color:#3b3a34">iPhone の Safari で開き、共有メニューから「ホーム画面に追加」。はじめての人は物語の序章から。</div>'
-              '<div class="fm" style="display:flex;flex-wrap:wrap;gap:8px;border-top:1px dashed #cfc7b3;padding-top:14px;font-size:13px;color:#5e5c54"><span>ひとり用は通信なし</span><span>·</span><span>端末内保存</span><span>·</span><span>アプリ本体 約 4.4MB</span></div>', 'min-height:300px;justify-content:center')
+              '<div class="fm" style="display:flex;flex-wrap:wrap;gap:8px;border-top:1px dashed #cfc7b3;padding-top:14px;font-size:13px;color:#5e5c54"><span>ひとり用は通信なし</span><span>·</span><span>端末内保存</span><span>·</span><span>アプリ本体 約 6.9MB</span></div>', 'min-height:300px;justify-content:center')
 body = '<div style="display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:40px;flex:1;align-content:start">%s%s</div>' % (left, right)
 files['S08.dc.html'] = slide(8, body, '07 · 現状', 'Web版は完成。いま触れる')
 
 # ---------- 09 次のステップ ----------
 road = [
- ('1', 'iOS 版の用意', 'Capacitor で包んだプロジェクト（ios-app/）は作成済み。触覚フィードバック、プライバシーと暗号化の申告、スクリーンショット15枚、申請文の下書きまで入っている。自動のビルド確認は 12-21 の版まで通過', '済み'),
+ ('1', 'iOS 版の用意', 'Capacitor で包んだプロジェクト（ios-app/）は作成済み。触覚フィードバック、プライバシーと暗号化の申告、スクリーンショット15枚、申請文の下書きまで入っている。自動のビルド確認は 12-22 の版まで通過', '済み'),
  ('2', '実機確認', 'Xcode 26 のある Mac でビルドして、iPhone・iPad で見る。立体の卓の滑らかさ、絵の出る速さ、音、振動、データの保存', '1〜2日'),
  ('3', '申請', '年齢制限 4+、カテゴリ「ゲーム（ボード／カード）」、プライバシーは「データを収集しません」。手順と申請文は ios-app/岩崎さんへの引き渡し手順.md にまとめてある', '—'),
 ]

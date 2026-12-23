@@ -136,7 +136,7 @@
   @media (max-width:599px) and (orientation:portrait){
     /* 縦長の画面（絵は home-p）：電灯の下、左の棚と酒瓶（絵の幅の 0〜27.5%）より右に札。その下にカウンター。壁の小さな空の板（絵の 47.5〜80%・高さ 40〜46.5%）は札の後ろに入る */
     .naka{height:122vw}
-    .fudas{left:26vw;right:var(--gut);top:46vw;height:max(50vw,150px);gap:4px}
+    .fudas{left:26vw;right:var(--gut);top:46vw;height:max(50vw,150px);gap:0}
     .fuda{max-width:none}
     .fuda b{font-size:clamp(16px,5.2vw,32px)}.fuda small{font-size:clamp(9.5px,2.6vw,13px)}
     .fuda:nth-child(n){--lit:.9}
@@ -151,13 +151,17 @@
   .shot img{width:100%;height:auto;aspect-ratio:1400/646;object-fit:cover;border-radius:3px;box-shadow:0 2px 4px rgba(0,0,0,.4),0 10px 20px rgba(0,0,0,.3);background:#0d1310}
   .shot figcaption{margin-top:9px;font-size:13px;color:var(--ji-u)}
 
-  /* 特徴：卓の画面写真を大きく。書き込みは、写真の外から線で指す（上は右上の「オーラス」の帯、下は左下の待ちの札） */
+  /* 特徴：卓の画面写真を大きく。書き込みは、写真の外から線を引き、指す物の縁で止める（上は右上の「オーラス」の帯、下は左下の待ちの札）。
+     線の位置と長さは table.jpg（1400x646）の中の場所：帯の上の縁は y=77、待ちの札の下の縁は y=444。下の線は、手牌の2枚目と3枚目のすき間（x=207）を通す */
   .taku{display:grid;margin:0 0 clamp(30px,4.6vw,52px)}
   .taku figcaption{display:contents}
-  .taku .shot{grid-row:2}
+  .taku .shot{grid-row:2;position:relative}
+  .taku .shot::before,.taku .shot::after{content:"";position:absolute;width:1px;background:#ebe4d2;box-shadow:0 0 0 1px rgba(28,20,14,.55)}
+  .taku .shot::before{right:20%;top:0;height:11.9%}
+  .taku .shot::after{left:14.8%;bottom:0;height:31.3%}
   .memo{font-size:13.5px;line-height:1.5;color:var(--ji)}
-  .memo.ue{grid-row:1;justify-self:end;margin-right:20%;padding:0 11px 13px 0;border-right:1px solid rgba(235,228,210,.55)}
-  .memo.shita{grid-row:3;justify-self:start;margin-left:4%;padding:13px 0 0 11px;border-left:1px solid rgba(235,228,210,.55)}
+  .memo.ue{grid-row:1;justify-self:end;margin-right:20%;padding:0 11px 13px 0;border-right:1px solid #ebe4d2}
+  .memo.shita{grid-row:3;justify-self:start;margin-left:14.8%;padding:13px 0 0 11px;border-left:1px solid #ebe4d2}
   .mittsu{display:grid;grid-template-columns:1fr;gap:0 44px}
   .mittsu article{border-top:1px solid var(--kei);padding:18px 0 22px}
   .mittsu h3{font-size:21px;margin:0 0 6px}
@@ -312,7 +316,7 @@
     <div class="head"><h2><span class="ib">はじめての一局から、</span><span class="ib">オーラスの一打まで。</span></h2>
       <p class="lead">ルールを知らなくても大丈夫。知っている人には、ちゃんと本格的。</p></div>
     <figure class="taku">
-      <div class="shot"><img src="img/table.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="対局中の卓を斜め上から見たところ。板の間に置いた卓の緑の布の上に、相手の手牌と4人の捨て牌。左右と奥に、相手3人の顔の絵と名札。左下に待ち牌と残り枚数、あがった時の点数の見込み（ロン3,900・ツモ1,300-2,600）、右上にオーラスの順位と点差が出ている"></div>
+      <div class="shot"><img src="img/table.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="対局中の卓を斜め上から見たところ。板の間に置いた卓の緑の布の上に、相手の手牌と4人の捨て牌。布の外の左右と奥に、相手3人の顔の絵と名札。左下に待ち牌と残り枚数、あがった時の点数の見込み（ロン3,900・ツモ1,300-2,600）、右上にオーラスの順位と点差が出ている"></div>
       <figcaption><span class="memo ue">オーラスの順位と条件</span><span class="memo shita">待ち・残り枚数・点数の見込み</span></figcaption>
     </figure>
     <div class="mittsu">
@@ -333,12 +337,13 @@
       <p class="lead">第一部は新入りとして、早打ちのハヤト、守りのシズカ、勝負師ゲンたちと卓を囲む日々。第二部『翠、継ぐ者』では弟子を持ち、街の雀荘対抗戦から翠杯へ。選んだ道で結末が変わります。</p>
       <ul class="hitotsu">
         <li><span>主人公は3人から選ぶ（祖父の店を探す学生・大手チェーンの新人・元ギャンブラー）。生い立ちで難しさと物語が変わる</span></li>
+        <li><span>常連は、台詞に合わせて表情が変わる。話の山では、一枚絵を画面いっぱいに見せる</span></li>
         <li><span>集めた秘密と結末は「翠ノート」に。結末はあとから見返せる</span></li>
         <li><span>詰まったら、設定の「おたすけ」。物語の相手が少し弱くなる</span></li>
       </ul>
     </div>
     <div>
-      <figure class="shot"><img src="img/story.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="物語の会話画面。卓の並ぶ店の中を背に、店主のマスターが笑って「いい待ちだ。リーチと言った瞬間、卓の空気が変わるのが分かったかい？」と話している"><figcaption>物語の会話</figcaption></figure>
+      <figure class="shot"><img src="img/story.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="物語の会話画面。店のカウンターの向こうに、店主のマスターと常連のハヤトが向かい合って立ち、ハヤトが笑って「へえ、ソラやるじゃん。次は俺と打とうぜ！」と話している"><figcaption>物語の会話</figcaption></figure>
       <ul class="mokuji kami" aria-label="章の一覧">
         <li><b>第<span class="tcy">0</span>章</b>はじめの一歩</li><li><b>第一章</b>翠の教え</li><li><b>第二章</b>腕試し</li><li><b>第三章</b>岐路</li><li><b>第四章</b>最後の一局</li><li><b>第五章</b>黒い手</li><li><b>第六章</b>白い塔</li>
         <li class="p2"><b>第七章</b>弟子</li><li class="p2"><b>第八章</b>街の卓</li><li class="p2"><b>第九章</b>翡翠</li><li class="p2"><b>第十章</b>翠杯</li>
@@ -352,7 +357,7 @@
     <div class="head"><h2><span class="ib">迷わないための、</span><span class="ib">四つの手すり。</span></h2>
       <p class="lead">覚えることが多い麻雀も、画面が一つずつ教えてくれます。慣れたら、対局中の「メニュー」で案内を消せます。</p></div>
     <div class="learn">
-      <article><figure class="shot"><img src="img/dojo.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="道場の稽古。立体の卓の左に、店主のマスターの顔と「リーチとロンを覚えよう」という説明。相手はシズカ・ゲン・ナオ"></figure>
+      <article><figure class="shot"><img src="img/dojo.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="道場の稽古。立体の卓の左に、店主のマスターの顔と「リーチとロンを覚えよう」という説明の紙。相手はシズカ・ゲン・ナオ"></figure>
         <h3>道場（稽古8つ）</h3><p>牌のきほん・はじめてのあがり・リーチとロン・鳴きと守り・役とドラ・フリテン・点数の見方・七対子。卓の上で、手を動かして覚えます。</p></article>
       <article><figure class="shot"><img src="img/table.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="テンパイ中の卓。左下に待ち牌と残り枚数、その下にロンとツモの点数"></figure>
         <h3>待ちと点数の見込み</h3><p>テンパイすると、卓の左下に待ち牌と残り枚数、あがった時の点数が出ます。役がない待ちは「役なし」と警告し、フリテンも知らせます。</p></article>
@@ -387,7 +392,8 @@
       <figure class="shot"><img src="img/home.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="ホーム画面。店の中。酒瓶の並ぶ棚と電灯の下、カウンターの向こうでマスターが物語の続きを教えている。緑の壁に、物語・自由対局・みんなで・道場・翠ノートの札"><figcaption><b>ホーム</b>壁の札から、打ちたいものを選ぶ</figcaption></figure>
       <figure class="shot"><img src="img/table.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="立体の卓で対局しているところ。相手の名札の横に顔が出ている"><figcaption><b>卓</b>牌も卓も立体。見る角度は、斜め・低め・真上の3つ</figcaption></figure>
       <figure class="shot"><img src="img/result.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="あがりの画面。手牌と紙の点数表"><figcaption><b>あがり</b>紙の点数表に、役と点数。満貫からは朱色の判</figcaption></figure>
-      <figure class="shot"><img src="img/story.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="物語の会話画面。店の中で話すマスター"><figcaption><b>物語</b>店主や常連との会話</figcaption></figure>
+      <figure class="shot"><img src="img/story.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="物語の会話画面。店の中で話すマスターとハヤト"><figcaption><b>物語</b>店主や常連との会話</figcaption></figure>
+      <figure class="shot"><img src="img/still.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="物語の一枚絵。緑の布の上に伏せた牌へ、指が掛かっている。下に「伏せた牌に、指が掛かる。もう、誰も口をきかなかった。」の文"><figcaption><b>一枚絵</b>勝負の前や結末で、絵を大きく見せる</figcaption></figure>
       <figure class="shot"><img src="img/dojo.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="道場の稽古"><figcaption><b>道場</b>マスターの案内で、卓の上で覚える</figcaption></figure>
       <figure class="shot"><img src="img/rank.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="順位と条件"><figcaption><b>順位と条件</b>オーラスの逆転条件を計算</figcaption></figure>
       <figure class="shot"><img src="img/records.jpg" width="1400" height="646" loading="lazy" decoding="async" alt="戦績の画面"><figcaption><b>戦績</b>順位の内訳やあがり率、役図鑑と実績</figcaption></figure>
@@ -403,6 +409,7 @@
       <div class="row"><h3>点数</h3><p>符計算あり、切り上げ満貫なし、役満は重なっても役満1つ分。本場・供託・トビ。点数の計算は点数表と機械的に突き合わせています。</p></div>
       <div class="row"><h3>設定で切り替え</h3><p>赤ドラ、途中流局（九種九牌・四風連打・四家立直・四槓散了）、流し満貫、責任払い、延長（西入）、あがりやめ、喰いタン。</p></div>
       <div class="row"><h3>打ちやすさ</h3><p>牌は、2回タップするか、上へはじいて捨てます。自動でロン・ツモ、鳴きの確認（役の見込みがある時だけ）、リーチ後の自動ツモ切り、牌を大きめ、速さ3段階。立体の卓は、平面にもできます。</p></div>
+      <div class="row"><h3>音と演出</h3><p>曲は22曲。場所・相手・局の進みで替わります。局の始まり・ツモ・流局・終局などに、短い演出があります。待たせる物は画面を押すと飛ばせます。設定の「演出」を切ると出ません。</p></div>
     </div>
   </div>
 </section>

@@ -16,9 +16,11 @@ if [ ! -s "$DEST/support.html" ]; then echo "エラー: ../support.html があ�
 if [ ! -s "$SRC/vendor/three.min.js" ]; then echo "エラー: ../vendor/three.min.js がありません（立体の卓の部品）" >&2; exit 1; fi
 mkdir -p "$DEST/vendor"
 cp "$SRC/vendor/three.min.js" "$DEST/vendor/"
-# 人物と背景の絵（アニメ調の webp。人物 77枚・場所 12枚）。index.html が ./art/ から読む。一覧は sw.js の ART_FACES と同じ（tools/art/check.sh で突き合わせる）
+# 人物と背景の絵（アニメ調の webp。人物・場所・物語の一枚絵）。index.html が ./art/ から読む。一覧は sw.js の ART_FACES と同じ（tools/art/check.sh で突き合わせる）
 if [ ! -s "$SRC/art/master-calm.webp" ]; then echo "エラー: ../art/ に人物と背景の絵がありません" >&2; exit 1; fi
 mkdir -p "$DEST/art"
 cp "$SRC"/art/*.webp "$DEST/art/"
+# 声（まだ無い時は飛ばす）。index.html が ./voice/ から読む
+if [ -d "$SRC/voice" ]; then mkdir -p "$DEST/voice"; cp -R "$SRC/voice/." "$DEST/voice/"; fi
 echo "Web資産を www/ にコピーしました:"
 ls -1 "$DEST" "$DEST/vendor"; echo "絵: $(ls "$DEST/art" | wc -l | tr -d ' ') 枚"

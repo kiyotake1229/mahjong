@@ -1,0 +1,71 @@
+# 名前 番号（目で見て合格にした物だけ書く）
+sn-store 2
+sn-storeNight 2
+sn-alley 2
+sn-hall 2
+sn-hisui 2
+sn-hospital 2
+sn-kurohai 2
+sn-tower 2
+kuroda-laugh 1
+kuroda-sad 2
+domoto-laugh 2
+domoto-sad 2
+karasu-laugh 1
+karasu-sad 1
+minato-laugh 2
+minato-sad 1
+yakumo-laugh 3   # _1 は片目だけ細く、_2 は歯が欠けて見える。指示文を直して作り直した物
+yakumo-sad 1
+fukuju-laugh 2   # _1 は歯の列がくずれ、髪が calm より白い
+fukuju-sad 1
+tome-laugh 2
+tome-sad 1
+washio-laugh 2
+washio-sad 1
+shino-smile 1
+shino-laugh 1
+shino-sad 1
+hero_student-laugh 1
+hero_student-sad 1
+hero_student-angry 1
+hero_student-shock 1
+hero_clerk-laugh 1
+hero_clerk-sad 1
+hero_clerk-angry 1
+hero_clerk-shock 1
+hero_gambler-laugh 1
+hero_gambler-sad 1
+hero_gambler-angry 1
+hero_gambler-shock 1
+master-serious 4   # _1 は怒り顔に見えた（点検 RV1）。mkfix2.py の文で作り直した物
+shizuka-serious 3   # _1 は眉と目が別人（若く鋭い）。指示文を直した _2・_3 のうち、目に力のある方
+hayato-serious 4   # _1 は怒り顔に見えた（点検 RV1）。mkfix2.py の文で作り直した物
+gen-serious 1
+nao-serious 4   # _1 は怒り顔に見えた（点検 RV1）。mkfix2.py の文で作り直した物
+ren-serious 1
+kuroda-serious 1
+domoto-serious 1
+karasu-serious 1
+minato-serious 1
+yakumo-serious 1
+fukuju-serious 1
+tome-serious 4   # _1 は怒り顔に見えた（点検 RV1）。mkfix2.py の文で作り直した物
+washio-serious 1
+shino-serious 4   # _1 は怒り顔に見えた（点検 RV1）。mkfix2.py の文で作り直した物
+hero_student-serious 4   # _1 は怒り顔に見えた（点検 RV1）。mkfix2.py の文で作り直した物
+hero_clerk-serious 4   # _1 は怒り顔に見えた（点検 RV1）。mkfix2.py の文で作り直した物
+hero_gambler-serious 1
+ev-rainfront 1
+ev-sticks 1
+ev-tile 1
+ev-noren 1
+ev-shutter 1
+ev-lot 1
+ev-dawn 1
+ev-car 1
+ev-towertable 1
+ev-diary 1
+ev-flag 1
+ev-newsign 1
+ev-open 1

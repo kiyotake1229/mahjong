@@ -15,7 +15,7 @@ node tools/shot.js --q "shot=table&demo=1&t3=1" --wait 4500 --out ~/.cache/sui-s
 | 引数 | 既定 | 中身 |
 |---|---|---|
 | `--out` | （必須） | 保存先の PNG。Dropbox の外（例：`~/.cache/sui-shots/out/`）に置く。リポジトリの中には置かない |
-| `--q` | なし | URL の問い合わせ。`shot=<場面>`（`title` `home` `table` `result` `story` `records` `wait` `rank` `dojo`。index.html の `shotScene`）・`demo=1`（見栄えのする記録を書く）・`t3=1`／`t3=0`（立体／平面。自動操作のブラウザは `navigator.webdriver` で平面になるので、立体は必ず `t3=1`） |
+| `--q` | なし | URL の問い合わせ。`shot=<場面>`（`title` `home` `table` `result` `story` `still` `records` `wait` `rank` `dojo`。index.html の `shotScene`）・`demo=1`（見栄えのする記録を書く）・`t3=1`／`t3=0`（立体／平面。自動操作のブラウザは `navigator.webdriver` で平面になるので、立体は必ず `t3=1`） |
 | `--size` | `932x430` | 画面の大きさ（pt）。iPhone 横 `667x375`・`932x430`、iPad 横 `1180x820`、iPad 縦 `820x1180` |
 | `--scale` | `2` | 画素の倍率 |
 | `--wait` | `3000` | 開いてから、下の準備を始めるまでの待ち（ms）。`shot=` の場面は 400ms 後に作られる。立体の卓は読み込みに 3〜4.5秒、`result` は演出が終わるまで 7.5秒 |
@@ -112,7 +112,7 @@ node tools/shot.js --q "shot=table&demo=1&t3=1" --wait 4500 --js "cutIn(3,'リ�
 node tools/shot.js --q "shot=table&demo=1&t3=1" --wait 4500 --js "cutIn(0,'ツモ','big','跳満')" --after 700 --out $S/X_bigcut.png
 
 # 着せ替え（卓の色）を替えて撮る：applySkin の前に設定を書く。色の名前は showSkins の一覧で確かめる
-# 紹介ページ・サポートページ（紹介ページの画面写真8枚そのものは tools/about_shots.js で撮る。tools/README.md）
+# 紹介ページ・サポートページ（紹介ページの画面写真9枚そのものは tools/about_shots.js で撮る。tools/README.md）
 node tools/shot.js --page about/index.html --size 667x375 --scale 1 --wait 1500 --out $S/PE_about.png
 node tools/shot.js --page about/index.html --size 1280x800 --scale 1 --wait 1500 --full --out $S/PE_about_full.png
 node tools/shot.js --page support.html --size 667x375 --scale 1 --wait 1500 --full --out $S/PE_support.png
@@ -120,7 +120,7 @@ node tools/shot.js --page support.html --size 667x375 --scale 1 --wait 1500 --fu
 for z in 390x844 844x390 768x1024 1280x800 1920x1080; do node tools/shot.js --page about/index.html --size $z --scale 1 --wait 1500 --full --out $S/PE_about_$z.png; done
 ```
 
-紹介ページ（`about/index.html`）が読む画面写真は `about/img/` の8枚（`home` `table` `story` `dojo` `rank` `result` `records` の jpg と `og.jpg`）。`sw.js` の `ABOUT_IMG` と同じ。`--full` で撮る時、画面写真は `loading="lazy"` なので、画面の外の物は写らないことがある（中身は `about/img/` を直接見る）。
+紹介ページ（`about/index.html`）が読む画面写真は `about/img/` の9枚（`home` `table` `story` `still` `dojo` `rank` `result` `records` の jpg と `og.jpg`）。`sw.js` の `ABOUT_IMG` と同じ。`--full` で撮る時、画面写真は `loading="lazy"` なので、画面の外の物は写らないことがある（中身は `about/img/` を直接見る）。
 
 ## 注意
 

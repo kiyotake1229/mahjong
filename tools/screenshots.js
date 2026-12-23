@@ -50,6 +50,7 @@ async function shoot(browser, j) {
   const ctx = await browser.createBrowserContext();   // 1枚ごとに空の保存領域（demo=1 の見本データはここにだけ書かれる）
   try {
     const page = await ctx.newPage(), errs = [];
+    await page.evaluateOnNewDocument(() => { Date.prototype.getHours = () => 20; });   // ホームの店主のあいさつは時刻で替わるので、撮る時は夜8時に固定（「こんばんは。」）
     page.on('pageerror', e => errs.push(e.message));
     page.on('console', m => { if (/WebGLProgram|WebGLShader/.test(m.text())) errs.push('描画のエラー ' + m.text().slice(0, 200)); });
     page.on('response', r => { if (r.status() >= 400) errs.push('読めないファイル ' + r.url().replace(/^.*?\/\/[^/]+\//, '')); });
