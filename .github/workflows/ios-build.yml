@@ -27,7 +27,9 @@ on:
       - "support.html"
       - "vendor/**"
       - "art/**"
+      - "voice/**"
       - "tools/art/check.sh"
+      - "tools/voice/**"
       - "ios-app/**"
       - "!ios-app/**/*.md"
       - "!ios-app/screenshots/**"
@@ -100,6 +102,10 @@ jobs:
         # 人物と背景の絵（art/*.webp）が、アプリ（index.html の PT_FACES・SCENE_NAME）と控え（sw.js の ART_FACES）の一覧と合っていること
         run: bash ../tools/art/check.sh
 
+      - name: Check voice list
+        # 人物の声（voice/*.m4a）が、アプリ（index.html の VOICE_PACK）と控え（sw.js の VOICE_KEYS）の一覧と合っていること
+        run: bash ../tools/voice/check.sh
+
       - name: Install packages
         run: npm ci
 
@@ -155,6 +161,7 @@ jobs:
           for f in icon-192.png favicon-32.png; do test -s "$APP/public/$f" || { echo "::error::support.html が読む $f がアプリに入っていません"; exit 1; }; done
           test -s "$APP/public/vendor/three.min.js" || { echo "::error::アプリに vendor/three.min.js（立体の卓の部品）が入っていません"; exit 1; }
           test "$(ls "$APP"/public/art/*.webp | wc -l)" -eq "$(ls "$GITHUB_WORKSPACE"/art/*.webp | wc -l)" || { echo "::error::アプリに入っている絵（art/*.webp）の枚数が art/ と違います"; exit 1; }
+          test "$(ls "$APP"/public/voice/*.m4a | wc -l)" -eq "$(ls "$GITHUB_WORKSPACE"/voice/*.m4a | wc -l)" || { echo "::error::アプリに入っている声（voice/*.m4a）の本数が voice/ と違います（sync-web.sh を確認）"; exit 1; }
           PB=/usr/libexec/PlistBuddy
           ID=$($PB -c "Print :CFBundleIdentifier" "$APP/Info.plist")
           [ "$ID" = "work.ltv.sui" ] || { echo "::error::Bundle ID が違います: $ID"; exit 1; }

@@ -126,3 +126,10 @@ node tools/screenshots.js [出力先]         # NODE_PATH を渡してあれば�
 `art/*.webp`（159枚。アニメ調の人物 126枚・場所とタイトルとホーム 20枚・物語の一枚絵 13枚）の作り方・指示文・かかった時間・うまくいかなかった事。くわしくは [art/README.md](art/README.md)。
 
 - 絵を足す・替えたら `bash tools/art/check.sh` で、`art/`・`sw.js`・`index.html` の一覧が合っているかを確かめる（足りない・余る物があると終了コード 1）
+
+## voice/ — 人物の声の作り方
+
+`voice/*.m4a`（75本。マスター・ゲン・トメ。試し）の作り方・道具・人の足し方。耳で確かめていない。くわしくは [voice/README.md](voice/README.md)。
+
+- 声を足す・替えたら `bash tools/voice/check.sh` で、`voice/`・`index.html`・`sw.js` の一覧と台詞の文が合っているか、名前の取り違えや空のファイルが無いかを確かめる（合わないと終了コード 1）
+- 声を入れて回す時は `VOICE=1 node tools/soak.js 2 2`（`file://` では声を読めないので、回す間だけ手元のサーバーを立てる）

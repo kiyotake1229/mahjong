@@ -5,6 +5,7 @@
  *   手元の Google Chrome を裏で動かし、自由対局を自分の席も自動で打って何局も回す（リーチ・ポン・チーも混ぜる）。
  *   例外、局ごとの不変条件（牌の総数136枚・点数の合計＋供託＝100000）、60秒以上進まない停滞を報告する。
  *   T3=1 を付けると立体の卓（three.js）で回す：T3=1 node tools/soak.js 2 2（付けなければ平面の卓。自動テストのブラウザでは立体の卓は既定で切れている）
+ *   VOICE=1 を付けると、設定の「声（試し）」を ON にして回す（声は file:// では読めないので、回す間だけ 127.0.0.1 に小さいサーバーを立てる。番号は PORT、既定 8971）。鳴らした声の数も出す
  *   終了コード: 0=問題なし / 1=例外・不変条件の崩れ・停滞あり（T3=1 の時は、立体の卓になっていない場合も 1）
  */
 const path = require('path');
@@ -13,7 +14,9 @@ const MIN = +(process.argv[2] || 5), N = +(process.argv[3] || 4);
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 let GLERR = 0, GLNOTE = 0;   // シェーダーの失敗（THREE.WebGLProgram など）の数と、それ以外の描画の注意の数（コンソール）
 const T3 = !!process.env.T3;   // 立体の卓で回す（?t3=1。GPU の無い裏のブラウザなので、ソフトウェア描画の WebGL を使う）
-const URL = 'file://' + path.resolve(__dirname, '..', 'index.html') + (T3 ? '?t3=1&t=soak' : '?t=soak');
+const VO = !!process.env.VOICE, PORT = +(process.env.PORT || 8971), ROOT = path.resolve(__dirname, '..');
+if (VO) require('http').createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); require('fs').readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.m4a': 'audio/mp4' }[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : b); }); }).listen(PORT, '127.0.0.1');
+const URL = (VO ? `http://127.0.0.1:${PORT}/index.html` : 'file://' + path.join(ROOT, 'index.html')) + (T3 ? '?t3=1&t=soak' : '?t=soak');
 
 // ページの中で動かす準備（自分の席の自動打ち、確認の自動応答、結果画面の自動送り、不変条件の検査）
 const SETUP = `
@@ -40,7 +43,7 @@ const STATE = `({t3:(typeof T3D!=='undefined'&&T3D.on)?1:0,hands:__soak.hands,ga
 
 (async () => {
   const launch = () => puppeteer.launch({ executablePath: CHROME, headless: 'shell',
-    args: ['--mute-audio', '--no-first-run', ...(T3 ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : ['--disable-gpu']), '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+    args: ['--mute-audio', '--no-first-run', ...(VO ? ['--autoplay-policy=no-user-gesture-required'] : []), ...(T3 ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : ['--disable-gpu']), '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
   let browser = await launch();
   const pages = [];
   const tot = { hands: 0, games: 0, riichi: 0, calls: 0, aborts: 0, nagashi: 0, errors: 0, inv: 0 };
@@ -57,6 +60,7 @@ const STATE = `({t3:(typeof T3D!=='undefined'&&T3D.on)?1:0,hands:__soak.hands,ga
       else { GLNOTE++; if (GLNOTE <= 3) console.log(`卓${i + 1} 描画の注意（console.${m.type()}。不合格にはしない）:`, t.slice(0, 300)); } });   // file:// では床の写真が貼れず THREE.WebGLState の SecurityError と glGenerateMipmap の警告が出る（127.0.0.1 から開けば出ない）
     page.on('dialog', async d => { console.log(`卓${i + 1} dialog（キャンセル扱い）:`, d.message().slice(0, 60)); try { await d.dismiss(); } catch (e) {} });
     await page.goto(URL + i, { waitUntil: 'load', timeout: 30000 });
+    if (VO) await page.evaluate(`VOICE.on=true;SOUND_ON=true;window.__vo=0;{const p=AudioBufferSourceNode.prototype,s=p.start;p.start=function(){Promise.all(Object.values(VOICE.buf)).then(L=>{if(L.includes(this.buffer))__vo++;});return s.apply(this,arguments);};}`);
     await page.evaluate(SETUP);
     return { page, ctx, sig: '', sigAt: Date.now(), lastHands: -1, last: null };
   }
@@ -96,6 +100,7 @@ const STATE = `({t3:(typeof T3D!=='undefined'&&T3D.on)?1:0,hands:__soak.hands,ga
   }
   for (const P of pages) { let f; try { f = await P.page.evaluate(STATE); } catch (e) { f = P.last; } if (!f) continue; tot.hands += f.hands; tot.games += f.games; tot.riichi += f.riichi; tot.calls += f.calls; tot.aborts += f.aborts; tot.nagashi += f.nagashi; tot.errors += f.errors.length; tot.inv += f.inv.length; }
   console.log('結果（合計' + (T3 ? '・立体の卓' : '') + '）:', JSON.stringify(tot) + (restarts ? `（途中でページが外れて ${restarts} 回開き直した）` : ''));
+  if (VO) for (let i = 0; i < pages.length; i++) try { console.log(`卓${i + 1} 鳴らした声: ` + await pages[i].page.evaluate('__vo+"（読んだファイル "+Object.keys(VOICE.buf).length+"）"')); } catch (e) {}
   console.log('描画のエラー（THREE.WebGLProgram など）: ' + GLERR + '件 / 描画の注意: ' + GLNOTE + '件');
   await browser.close();
   process.exit(bad || tot.errors || tot.inv || GLERR ? 1 : 0);

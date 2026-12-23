@@ -20,7 +20,9 @@ cp "$SRC/vendor/three.min.js" "$DEST/vendor/"
 if [ ! -s "$SRC/art/master-calm.webp" ]; then echo "エラー: ../art/ に人物と背景の絵がありません" >&2; exit 1; fi
 mkdir -p "$DEST/art"
 cp "$SRC"/art/*.webp "$DEST/art/"
-# 声（まだ無い時は飛ばす）。index.html が ./voice/ から読む
-if [ -d "$SRC/voice" ]; then mkdir -p "$DEST/voice"; cp -R "$SRC/voice/." "$DEST/voice/"; fi
+# 人物の声（m4a）。index.html が ./voice/ から読む。一覧は sw.js の VOICE_KEYS と同じ（tools/voice/check.sh で突き合わせる）
+if [ ! -s "$SRC/voice/master-riichi.m4a" ]; then echo "エラー: ../voice/ に人物の声がありません" >&2; exit 1; fi
+mkdir -p "$DEST/voice"
+cp "$SRC"/voice/*.m4a "$DEST/voice/"
 echo "Web資産を www/ にコピーしました:"
-ls -1 "$DEST" "$DEST/vendor"; echo "絵: $(ls "$DEST/art" | wc -l | tr -d ' ') 枚"
+ls -1 "$DEST" "$DEST/vendor"; echo "絵: $(ls "$DEST/art" | wc -l | tr -d ' ') 枚・声: $(ls "$DEST/voice" 2>/dev/null | wc -l | tr -d ' ') 本"

@@ -3536,7 +3536,7 @@ function bgmPlay(key){
 }
 function bgmStop(f){BGM.key=null;try{SND.bgm.stop(f);}catch(e){}}
 function setSound(on){
-  if(!on){const k=BGM.key||BGM.pending;bgmStop(.4);try{SND.amb.stop(.3);}catch(e){}SOUND_ON=false;BGM.pending=k;}   // 止めてから切る（切った後は ctx が返らない）
+  if(!on){const k=BGM.key||BGM.pending;VOICE.hush();bgmStop(.4);try{SND.amb.stop(.3);}catch(e){}SOUND_ON=false;BGM.pending=k;}   // 止めてから切る（切った後は ctx が返らない）
   else{SOUND_ON=true;const c=acReady();const go=()=>{try{SND.graph();}catch(e){}if(BGM.pending){const k=BGM.pending;BGM.pending=null;bgmPlay(k);}};
     if(c&&c.state!=='running')c.resume().then(go).catch(()=>{});else go();}
   lsSet('mjSound',on?'1':'0');
@@ -3681,7 +3681,7 @@ function resumeSaved(){
   hideTalk();document.getElementById('overlay').style.display='none';document.getElementById('coach').hidden=true;
   G=d.G;if(typeof SKILL!=='undefined')SKILL.gauge=d.gauge||0;VIEW=0;HIDE=false;tut={lesson:'',mode:'',phase:'',i:0};
   G.gen=++GEN;   // 保存前に動いていたタイマーが残っていても効かないように
-  hideHome();render();renderActions([],false);if(typeof updateSkillbar==='function')updateSkillbar();bgmPlay(bgmTable());
+  hideHome();render();renderActions([],false);if(typeof updateSkillbar==='function')updateSkillbar();bgmPlay(bgmTable());voWarm();
   toast('続きから再開しました');
   const won=()=>((G._winners||[]).includes(0)||!!G._meTen);
   if(G.over){   // 局の結果まで進んでいた（結果は見たものとして次へ）
@@ -3765,7 +3765,7 @@ function newHand(keep,restart){
   DEAL.gen=dealMs?G.gen:-1;DEAL.t0=performance.now()+dealMs;
   render();
   bgmPlay(bgmTable(!keep));
-  fxRound(!keep||!prev,prev);if(!keep)voStart();
+  fxRound(!keep||!prev,prev);voWarm();
   sndSE('handStart',{first:keep?0:1,deal:dealMs/1000},1);   // 山を作る音（オンラインでは参加者にも鳴らす）
   if(!keep)later(()=>banterAll('start'),400);
   else if(prev&&prev.round===0&&round===1)later(()=>banterAll('south'),300);
@@ -4170,7 +4170,7 @@ function doPon(pid,fromPid,tile,kan){
   const rt=takeDiscard(src,pid);const reds=isRed(rt)?[tile]:[];
   let need=kan?3:2,rm=0;p.hand=p.hand.filter(t=>{if(nt(t)===tile&&rm<need){rm++;if(isRed(t))reds.push(tile);return false;}return true;});
   p.melds.push({t:'trip',tile,k:kan?4:3,concealed:false,kan,from:fromPid,called:tile,reds});
-  clearIppatsu();G.pendingRiichiDeclarer=-1;G.callHappened=true;G.offering=false;flash(pname(pid)+(kan?'のカン':'のポン'));sndSE('call',{pid,fromPid,kind:kan?'kan':'pon'},1);vo(pid,kan?'kan':'pon');haptic(isHuman(pid)?'medium':'light');if(!isHuman(pid))banterOne('call',500,pid);
+  clearIppatsu();G.pendingRiichiDeclarer=-1;G.callHappened=true;G.offering=false;flash(pname(pid)+(kan?'のカン':'のポン'));sndSE('call',{pid,fromPid,kind:kan?'kan':'pon'},1);vo(pid,kan?'kan':'pon');haptic(isHuman(pid)?'medium':'light');if(!isHuman(pid))banterOne('call',500,pid,false,kan?'カン':'ポン');
   markPao(pid,fromPid,tile);logEv({k:kan?'kan':'pon',pid,t:tile,from:fromPid});
   if(kan){revealKanDora();const rt2=G.wall.shift();p.hand.push(rt2);p.drawn=rt2;p.hand.sort((a,b)=>a-b);G.rinshanFlag=true;markKan4();}
   G.turn=pid;G.phase='discard';p.drawn=kan?p.drawn:-1;
@@ -4183,7 +4183,7 @@ function doChi(pid,fromPid,tile,combo){
   for(const t of combo){let i=p.hand.findIndex(x=>x===t);if(i<0){i=p.hand.findIndex(x=>nt(x)===t);reds.push(t);}p.hand.splice(i,1);}
   const low=Math.min(tile,...combo);
   p.melds.push({t:'seq',tile:low,k:3,concealed:false,from:fromPid,called:tile,reds});
-  clearIppatsu();G.pendingRiichiDeclarer=-1;G.callHappened=true;G.offering=false;flash(pname(pid)+'のチー');sndSE('call',{pid,fromPid,kind:'chi'},1);vo(pid,'chi');haptic(isHuman(pid)?'medium':'light');logEv({k:'chi',pid,t:tile,from:fromPid});if(!isHuman(pid))banterOne('call',500,pid);
+  clearIppatsu();G.pendingRiichiDeclarer=-1;G.callHappened=true;G.offering=false;flash(pname(pid)+'のチー');sndSE('call',{pid,fromPid,kind:'chi'},1);vo(pid,'chi');haptic(isHuman(pid)?'medium':'light');logEv({k:'chi',pid,t:tile,from:fromPid});if(!isHuman(pid))banterOne('call',500,pid,false,'チー');
   G.turn=pid;G.phase='discard';p.drawn=-1;p.hand.sort((a,b)=>a-b);
   render();
   if(isHuman(pid))seatTurn(pid);else later(()=>cpuDiscardOnly(pid),think());
@@ -5211,7 +5211,6 @@ function cutShow(pid,word,kind,ms,rank,o){
 /* 戦の呼び方：題が相手の名前と同じなら「ハヤト 戦」、ほかは題のまま（帯・結果の紙・途中保存の名前で同じ物を使う） */
 function stageTitle(st){return st.t===((CHARS[st.boss]||{}).n)?st.t+' 戦':st.t;}
 function stageCut(st,i){
-  VOICE.say(st.boss,'greet');
   if(fxBoss(st)&&fxOn())return fxFace(st,i);
   const word=stageTitle(st),sub=STAGE_LABELS[i]||'';
   const ms=cutLen('event');
@@ -5451,30 +5450,61 @@ function fxTime(t){const h=FX_TIME.find(x=>x[0].test(t));if(!h||!fxOn())return;c
   const e=document.createElement('div');e.className='fx-cal';e.setAttribute('aria-hidden','true');e.innerHTML=`<i>${h[1]}</i><i></i>`;v.appendChild(e);
   fxAnim(e.lastChild,[{transform:'none',opacity:1},{transform:'perspective(500px) rotateX(62deg)',opacity:1,offset:.45},{transform:'perspective(500px) translate(26px,-60%) rotateX(80deg) rotate(14deg)',opacity:0}],{duration:420,delay:300,easing:'cubic-bezier(.5,0,.7,.6)'});if(noMotion())e.lastChild.remove();
   fxAnim(e,[{opacity:0},{opacity:1,offset:.07},{opacity:1,offset:.9},{opacity:0}],{duration:1900,easing:'linear'});sndUI('peel',noMotion()?0:.32);setTimeout(()=>e.remove(),1900);}
-/* ===== 声（VOICE） ===== 人の声の差し込み口。声のファイルは voice/ に置き、VOICE.pack に書いた物だけを読んで鳴らす。
-   pack＝{人物:{鍵:ファイル名}}。人物は絵と同じ名前（hayato・hero_student など）。ファイル名は配列にもできる（毎回どれか1つ）
-   鍵：riichi ron tsumo pon chi kan（宣言）／cut（カットインの決め台詞。宣言の後に続けて言う）／greet（顔合わせ）／win lose（終局）
-   例：VOICE.pack={hayato:{riichi:'hayato-riichi.m4a',cut:['hayato-cut1.m4a','hayato-cut2.m4a']}}
-   音は 効果音の音量（SND の vo。設定の「効果音」と一緒に動く）を通る。声の間は、ほかの効果音と曲を少し下げる。読めない時・無い時は何もしない */
-const VOICE={pack:{},buf:{},on:lsGet('mjVoice')!=='0',vol:(v=>v==null||isNaN(+v)?1:Math.max(0,Math.min(1,+v/100)))(lsGet('mjVolVoice')),src:null,last:null,until:0,seq:0,
+/* ===== 声（VOICE） ===== 人の声。声のファイルは voice/ に置き、VOICE_PACK に書いた物だけを読んで鳴らす。設定の「声（試し）」が ON の時だけ（初めは OFF。OFF の間は1つも読まない）
+   VOICE_PACK＝{人物:{宣言の鍵:ファイル名, b:{出来事:[ファイル名,…]}}}。人物は絵と同じ名前（hayato・hero_student など）
+   宣言の鍵：riichi ron tsumo pon chi kan。b は吹き出しの台詞で、BANTER[人物][出来事] と同じ並び（声の無い台詞は null）。台詞の文を変えたら、声も作り直す
+   吹き出しの無い人（主人公など）は、cut（宣言の後に続ける決め台詞）・win・lose（終局）も書ける。宣言と cut・win・lose はファイル名の配列でもよい（毎回どれか1つ）
+   ファイルを足す・替える時は sw.js の一覧（VOICE_KEYS）と CACHE も直し、bash tools/voice/check.sh で突き合わせる。声の作り方は tools/voice/README.md（docs #0083） */
+const VOICE_PACK={
+ master:{riichi:'master-riichi.m4a',ron:'master-ron.m4a',tsumo:'master-tsumo.m4a',pon:'master-pon.m4a',chi:'master-chi.m4a',kan:'master-kan.m4a',
+  b:{start:['master-start0.m4a','master-start1.m4a'],myRiichi:['master-myRiichi0.m4a','master-myRiichi1.m4a'],riichi:['master-riichi0.m4a','master-riichi1.m4a'],
+   win:['master-win0.m4a','master-win1.m4a'],winHero:['master-winHero0.m4a','master-winHero1.m4a'],lose:['master-lose0.m4a','master-lose1.m4a'],
+   heroTsumo:['master-heroTsumo0.m4a','master-heroTsumo1.m4a'],call:['master-call0.m4a'],draw:['master-draw0.m4a','master-draw1.m4a'],south:['master-south0.m4a','master-south1.m4a']}},
+ gen:{riichi:'gen-riichi.m4a',ron:'gen-ron.m4a',tsumo:'gen-tsumo.m4a',pon:'gen-pon.m4a',chi:'gen-chi.m4a',kan:'gen-kan.m4a',
+  b:{start:['gen-start0.m4a','gen-start1.m4a','gen-start2.m4a'],myRiichi:['gen-myRiichi0.m4a','gen-myRiichi1.m4a','gen-myRiichi2.m4a'],
+   riichi:['gen-riichi0.m4a','gen-riichi1.m4a','gen-riichi2.m4a'],win:['gen-win0.m4a','gen-win1.m4a','gen-win2.m4a'],winHero:[null,'gen-winHero1.m4a','gen-winHero2.m4a'],
+   lose:['gen-lose0.m4a','gen-lose1.m4a','gen-lose2.m4a'],heroTsumo:['gen-heroTsumo0.m4a','gen-heroTsumo1.m4a'],call:['gen-call0.m4a'],draw:['gen-draw0.m4a','gen-draw1.m4a'],
+   south:['gen-south0.m4a','gen-south1.m4a']}},
+ tome:{riichi:'tome-riichi.m4a',ron:'tome-ron.m4a',tsumo:'tome-tsumo.m4a',pon:'tome-pon.m4a',chi:'tome-chi.m4a',kan:'tome-kan.m4a',
+  b:{start:['tome-start0.m4a','tome-start1.m4a','tome-start2.m4a'],myRiichi:['tome-myRiichi0.m4a','tome-myRiichi1.m4a'],riichi:['tome-riichi0.m4a'],win:['tome-win0.m4a'],
+   winHero:['tome-winHero0.m4a'],lose:['tome-lose0.m4a','tome-lose1.m4a'],heroTsumo:['tome-heroTsumo0.m4a'],call:['tome-call0.m4a',null],draw:['tome-draw0.m4a'],south:['tome-south0.m4a']}}
+};
+/* 音は 効果音の音量（SND の vo。設定の「効果音」と一緒に動く）を通る。声の間は、ほかの効果音と曲を少し下げる。読めない時・無い時は何もしない
+   live＝いま鳴っている声と、この後に鳴る声（line＝吹き出しの台詞）。DB＝声の大きさ（音量100の時。曲・牌・帯の音と数字で比べて決めた。docs #0083） */
+const VOICE={pack:VOICE_PACK,DB:-2,buf:{},bad:{},on:lsGet('mjVoice')==='1',vol:(v=>v==null||isNaN(+v)?1:Math.max(0,Math.min(1,+v/100)))(lsGet('mjVolVoice')),live:[],last:null,seq:0,
   has(who){const P=VOICE.pack;return who?!!(P[who]&&Object.keys(P[who]).length):Object.keys(P).some(k=>VOICE.has(k));},
+  names(){return Object.keys(VOICE.pack).filter(k=>VOICE.has(k)).map(k=>(CHARS[k]||{n:k}).n).join('・');},
+  files(who){const P=VOICE.pack[who]||{},o=[];for(const k in P)if(k!=='b')o.push(...[].concat(P[k]));for(const e in P.b||{})o.push(...P.b[e]);return o.filter(Boolean);},
   ok(){return VOICE.on&&SOUND_ON&&VOICE.vol>0&&SFX_VOL>0&&!SND.hidden();},
   load(f){if(VOICE.buf[f])return VOICE.buf[f];const c=SND.ctx();if(!c)return Promise.resolve(null);
-    return VOICE.buf[f]=fetch('voice/'+encodeURIComponent(f)).then(r=>r.ok?r.arrayBuffer():null).then(a=>a&&new Promise((ok,ng)=>{const p=c.decodeAudioData(a,ok,ng);if(p&&p.catch)p.catch(ng);})).catch(()=>null).then(b=>{if(!b)delete VOICE.buf[f];return b;});},   // 読めなかった物は覚えない（次に言う時に読み直す）
-  warm(ids){if(!VOICE.ok())return;try{for(const id of ids)if(VOICE.has(id))for(const k in VOICE.pack[id])[].concat(VOICE.pack[id][k]).forEach(VOICE.load);}catch(e){}},   // 対局の始めに、席にいる人の声を先に読んでおく
-  /* o.q＝前の声が終わってから言う（1.8秒より長く待つなら言わない）。付けなければ、前の声を止めて言う。返り値：その人のその声が用意されているか */
-  say(who,key,o){try{const f0=VOICE.pack[who]&&VOICE.pack[who][key];if(!f0||!VOICE.ok())return false;const L=[].concat(f0),f=L[Math.floor(Math.random()*L.length)],q=!!(o&&o.q),n=q?VOICE.seq:++VOICE.seq,t0=performance.now(),pre=q?VOICE.last:null;
-      VOICE.last=Promise.all([VOICE.load(f),pre]).then(([b])=>{if(!b||n!==VOICE.seq||!VOICE.ok()||performance.now()-t0>1200)return;const c=SND.ctx(),Gr=SND.graph();if(!c||!Gr)return;const now=c.currentTime;let t=now;
-        if(q){t=Math.max(now,VOICE.until+.08);if(t-now>1.8)return;}else if(VOICE.src){try{VOICE.src.stop(now+.03);}catch(e){}}
-        const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=VOICE.vol;s.connect(g);g.connect(Gr.vo);s.onended=()=>{try{g.disconnect();}catch(e){}if(VOICE.src===s)VOICE.src=null;};s.start(t);VOICE.src=s;VOICE.until=t+b.duration;
-        const p=Gr.seDuck.gain;p.cancelScheduledValues(t);p.setTargetAtTime(SND.db(-5),t,.02);p.setTargetAtTime(1,VOICE.until,.12);SND.duck(-6,b.duration,{at:t-now});}).catch(()=>{});return true;}catch(e){return false;}}};
+    return VOICE.buf[f]=fetch('voice/'+encodeURIComponent(f)).then(r=>r.ok?r.arrayBuffer():null).then(a=>a&&new Promise((ok,ng)=>{const p=c.decodeAudioData(a,ok,ng);if(p&&p.catch)p.catch(ng);})).catch(()=>null).then(b=>{if(b)delete VOICE.bad[f];else{delete VOICE.buf[f];VOICE.bad[f]=performance.now();}return b;});},   // 読めなかった物は覚えない（次に言う時に読み直す）
+  /* 席にいる人の声を先に読んでおく。席にいない人の声は手放す（1人で約10MB）。読めなかった物を先に読み直すのは、1分たってから（局のたびに全部を読みに行かない） */
+  warm(ids){if(!VOICE.ok())return;try{const L=[...new Set(ids)].flatMap(VOICE.files);for(const f in VOICE.buf)if(!L.includes(f))delete VOICE.buf[f];const now=performance.now();L.forEach(f=>{if(!(now-VOICE.bad[f]<60000))VOICE.load(f);});}catch(e){}},
+  /* 鳴っている声と待っている声を止める。line を付けると、吹き出しの台詞だけ */
+  stop(line){const c=SND.ctx();if(!c)return;const now=c.currentTime;VOICE.live=VOICE.live.filter(v=>{if(line&&!v.line)return true;try{v.g.gain.setTargetAtTime(0,now,.012);v.s.stop(now+.06);}catch(e){}return false;});},
+  hush(){VOICE.seq++;if(!VOICE.live.length)return;try{VOICE.stop();const Gr=SND.graph();if(!Gr)return;const p=Gr.seDuck.gain,t=SND.ctx().currentTime;p.cancelScheduledValues(t);p.setTargetAtTime(1,t,.12);SND.duck(0,.05);}catch(e){}},   // ホームに戻った・音を切った・画面を隠した時
+  setVol(){for(const v of VOICE.live)try{v.g.gain.value=VOICE.vol*SND.db(VOICE.DB);}catch(e){}},   // 鳴っている途中の声にも、新しい音量をかける
+  /* 宣言：前の声を止めて、すぐ言う（o.q＝前の声が終わってから。1.8秒より長く待つなら言わない）。返り値：その人のその声が用意されているか */
+  say(who,key,o){const f=VOICE.pack[who]&&VOICE.pack[who][key],L=[].concat(f||[]).filter(x=>typeof x==='string');return L.length?VOICE.play(L[Math.floor(Math.random()*L.length)],{q:!!(o&&o.q)}):false;},
+  /* 吹き出しの台詞：宣言が鳴っていれば、その後に続ける。前の台詞は、残りがわずかなら待ち、長ければ切って替わる（文と声がずれないように）。cb には、言い終わるまでの秒を渡す */
+  line(who,ev,i,cb){const b=VOICE.pack[who]&&VOICE.pack[who].b,f=b&&b[ev]&&b[ev][i];return f?VOICE.play(f,{line:true,cb}):false;},
+  play(f,o){try{if(!VOICE.ok())return false;const n=o.q||o.line?VOICE.seq:++VOICE.seq,t0=performance.now();
+      VOICE.last=Promise.all([VOICE.load(f),o.q||o.line?VOICE.last:null]).then(([b])=>{if(!b||n!==VOICE.seq||!VOICE.ok()||performance.now()-t0>1200)return;const c=SND.ctx(),Gr=SND.graph();if(!c||!Gr)return;
+        const now=c.currentTime,end=a=>a.reduce((m,v)=>Math.max(m,v.end+.08),now),all=VOICE.live=VOICE.live.filter(v=>v.end>now);let t=now;
+        if(o.line){t=end(all);const td=end(all.filter(v=>!v.line));if(t-td>.8){VOICE.stop(true);t=Math.max(td,now+.05);}}
+        else if(o.q)t=end(all);else VOICE.stop();
+        if(t-now>1.8)return;
+        const s=c.createBufferSource(),g=c.createGain(),v={s,g,line:!!o.line,end:t+b.duration};s.buffer=b;g.gain.value=VOICE.vol*SND.db(VOICE.DB);s.connect(g);g.connect(Gr.vo);
+        s.onended=()=>{try{g.disconnect();}catch(e){}VOICE.live=VOICE.live.filter(x=>x!==v);};s.start(t);VOICE.live.push(v);
+        const p=Gr.seDuck.gain;p.cancelScheduledValues(t);p.setTargetAtTime(SND.db(o.line?-3:-5),t,.02);p.setTargetAtTime(1,v.end,.12);SND.duck(o.line?-4:-6,b.duration,{at:t-now});if(o.cb)o.cb(v.end-now);}).catch(()=>{});return true;}catch(e){return false;}}};
+SND.onHidden(()=>VOICE.hush());
 const voWho=pid=>!G||!G.players||!G.players[pid]?'':pid===VIEW&&!MP.active?heroId():(G.players[pid].charId||'');
-/* 席の人が言う。オンラインでは部屋主が参加者にも伝える */
-function vo(pid,key,o){VOICE.say(voWho(pid),key,o);if(typeof netFx==='function')netFx('vo',{pid,key,q:o&&o.q?1:0});}
-function voCall(pid,key){vo(pid,key);if(CUTIN_ON)vo(pid,'cut',{q:1});}   // 宣言 → 決め台詞
+/* 席の人が言う。ホームを開いている間は鳴らさない。オンラインでは部屋主が参加者にも伝える（who＝だれの声か。参加者の端末は、席の人物を知らないため） */
+function vo(pid,key,o){const who=voWho(pid);if(!homeOn())VOICE.say(who,key,o);if(typeof netFx==='function')netFx('vo',{pid,key,who,q:o&&o.q?1:0});}
+function voCall(pid,key){vo(pid,key);if(CUTIN_ON)vo(pid,'cut',{q:1});}   // 宣言 → 決め台詞（吹き出しの台詞は banterOne が続ける）
 function voWin(pid,key){if(!G||G._voW)return;G._voW=1;voCall(pid,key);}   // 1局に1回（自動のロンと、ボタンで押したロンが同じ所を通るため）
-/* 対局の始め：席の人の声を読んでおき、相手の1人があいさつ（物語の戦は stageCut で相手が言う） */
-function voStart(){if(!VOICE.has())return;VOICE.warm([0,1,2,3].map(voWho));later(()=>{if(G.stage==null)vo(1+(Math.random()*3|0),'greet');},1100);}
+/* 対局の始め・続きから・設定で入れた時：席の人の声を読んでおく（始めのあいさつは、吹き出しの台詞に付いて鳴る） */
+function voWarm(){if(G&&G.players)VOICE.warm([0,1,2,3].map(voWho));}
 /* 終局：1位の人が win。物語で勝った時は、続けて相手が lose */
 function voFinal(){if(!VOICE.has()||!G||MODE==='guest')return;const s=G.players.map(p=>p.score),top=[0,1,2,3].sort((a,b)=>s[b]-s[a]||a-b)[0];vo(top,'win');
   if(G.stage!=null&&top===0)vo(G.bossSeat!=null?G.bossSeat:2,'lose',{q:1});else if(!MP.active&&top!==0)vo(0,'lose',{q:1});}
@@ -6615,7 +6645,7 @@ function guestOnData(m,giveUp){
       else if(m.k==='fly'&&G&&m.v){flyTile(m.v.pid,m.v.tile,srcRectFor(m.v.pid,-1),m.v);}
       else if(m.k==='se'&&m.v&&m.v.n)sndSE(m.v.n,m.v.o);
       else if(m.k==='win'&&G&&m.v&&G.players[m.v.pid]&&G.players[m.v.from]&&fxOn()){const t=clampN(m.v.t|0,0,5),yk=t===5&&typeof m.v.y==='string'&&m.v.y?m.v.y.slice(0,8):'',big=yk?()=>fxYakuman(m.v,yk,()=>{}):()=>{};if(noMotion())big();else{fxWinShow(m.v,t);fxHold(FXW.hold[t]*fxK()+(yk?0:300),big);}}
-      else if(m.k==='vo'&&G&&m.v)VOICE.say(voWho(m.v.pid),m.v.key,{q:m.v.q});
+      else if(m.k==='vo'&&G&&m.v&&!homeOn())VOICE.say(typeof m.v.who==='string'?m.v.who:voWho(m.v.pid),m.v.key,{q:m.v.q});
       break;
     case 'result':
       if(!G)break;fxStop();NET.ask=null;stopAskBar();renderActions([],false);G.uraInd=m.ura||[];
@@ -7368,14 +7398,16 @@ let BANT_T=[0,0,0,0];
 /* 言葉に合わせた表情。当てた時に謝る人は申し訳なさそうに、ほかの人は得意げに */
 const BANTER_SORRY={shizuka:1,nao:1,tome:1,ren:1};
 const BANTER_FACE={start:'smile',myRiichi:'shock',riichi:'angry',win:'laugh',winHero:'sad',heroTsumo:'shock',lose:'sad',call:'smile',draw:'calm',south:'calm'};
-function banterOne(ev,delay,pid,force){
+/* call＝鳴きの種類（ポン・チー・カン）。「ポン！…」のように種類で始まる文は、その鳴きの時だけ出す（合う文が無ければ何も言わない） */
+function banterOne(ev,delay,pid,force,call){
   if(!G||G.tutorial||MP.active)return;
   if(pid==null){const c=[1,2,3].filter(i=>G.players[i].charId&&BANTER[G.players[i].charId]);if(!c.length)return;pid=c[(Math.random()*c.length)|0];}
-  const id=G.players[pid].charId;let L=BANTER[id]&&BANTER[id][ev];if(!L||!L.length)return;
+  const id=G.players[pid].charId,L=(BANTER[id]&&BANTER[id][ev])||[],N=L.map((t,i)=>i).filter(i=>{const m=call&&/^(ポン|チー|カン)/.exec(L[i]);return !m||m[1]===call;});if(!N.length)return;
   if(!force&&Math.random()>0.55)return;
-  if(ev==='start'&&DAN_START[id]&&G.stage==null&&!G.storyFinal&&!G.daily&&G.practice==null&&STATS.dan&&STATS.dan.lv>=1&&Math.random()<.4)L=[DAN_START[id].replace('{dan}',danName(STATS.dan.lv))];
-  const g=G.gen;setTimeout(()=>{if(!G||G.gen!==g)return;const now=Date.now();if(now-BANT_T[pid]<2400)return;BANT_T[pid]=now;
-    speakBubble(pid,fmt(L[(Math.random()*L.length)|0]),false,ev==='winHero'&&!BANTER_SORRY[id]?'smile':BANTER_FACE[ev]||'calm');},delay||0);
+  const dan=ev==='start'&&DAN_START[id]&&G.stage==null&&!G.storyFinal&&!G.daily&&G.practice==null&&STATS.dan&&STATS.dan.lv>=1&&Math.random()<.4?DAN_START[id].replace('{dan}',danName(STATS.dan.lv)):'';
+  const g=G.gen;setTimeout(()=>{if(!G||G.gen!==g||homeOn())return;const now=Date.now();if(now-BANT_T[pid]<2400)return;BANT_T[pid]=now;const i=N[(Math.random()*N.length)|0];
+    const el=speakBubble(pid,fmt(dan||L[i]),false,ev==='winHero'&&!BANTER_SORRY[id]?'smile':BANTER_FACE[ev]||'calm');
+    if(el&&!dan)VOICE.line(id,ev,i,sec=>el.sbKeep(sec*1000+200));},delay||0);   // 吹き出しが出た時だけ、同じ番号の声。長い台詞は、言い終わるまで吹き出しを残す
 }
 /* 対局のはじめの一言。全員がいっせいに話さないように、1人だけ。ときどき、間を置いてもう1人 */
 function banterAll(ev){const o=[1,2,3].sort(()=>Math.random()-.5);banterOne(ev,ev==='start'?1100:300,o[0],true);if(Math.random()<.35)banterOne(ev,3900,o[1],true);}
@@ -7414,7 +7446,8 @@ function speakBubble(pid,text,chat,face){
   }
   el.style.left=x+'px';el.style.top=y+'px';
   requestAnimationFrame(()=>el.classList.add('in'));
-  setTimeout(()=>{el.classList.remove('in');setTimeout(()=>el.remove(),300);},2600);
+  let tm=0;el.sbKeep=ms=>{clearTimeout(tm);tm=setTimeout(()=>{el.classList.remove('in');setTimeout(()=>el.remove(),300);},Math.max(2600,ms));};el.sbKeep(0);
+  return el;
 }
 
 /* ===== ストーリーモード「雀荘 翠」 ===== */
@@ -7485,7 +7518,7 @@ function setSpeaker(id,pose){
   else{pt.hidden=true;pt.dataset.key='';w.style.removeProperty('--pc');}
 }
 const SEATIDS={1:'hayato',2:'gen',3:'shizuka'};
-function castSeats(){for(let i=1;i<4;i++){G.players[i].name=SEATNAMES[i];G.players[i].style=SEATSTYLES[i];G.players[i].charId=SEATIDS[i];G.players[i].ai=null;G.players[i].level=1;}render();}
+function castSeats(){for(let i=1;i<4;i++){G.players[i].name=SEATNAMES[i];G.players[i].style=SEATSTYLES[i];G.players[i].charId=SEATIDS[i];G.players[i].ai=null;G.players[i].level=1;}render();voWarm();}
 
 /* ===== 主人公 ===== */
 const ORIGINS=[
@@ -8456,7 +8489,7 @@ function castStage(st,idx,wager){
   if(st.start)applyStart(st.start);
   if(st.cheat){const b=G.players[2];b.cheat=st.cheat;rigHand(b,G.wall,st.cheat);}
   if(st.readHand)G.players[2].readHand=true;
-  render();updateSkillbar();
+  render();updateSkillbar();voWarm();   // 席の人が決まってから、声を読み直す
 }
 /* 状況スタート：局・親・点数を差し替えて途中から始める（配牌は配り直さない） */
 function applyStart(sx){
@@ -8903,7 +8936,7 @@ function showChooser(){if(MP.active)return mpMenu();showHome();}
 
 
 /* ===== タイトル画面・ホーム画面・対局中メニュー・設定 ===== */
-const APP_VER='2026.12.24';
+const APP_VER='2026.12.24b';
 const BATTLE_FACE={nao:'smile',yakumo:'calm',shino:'calm',fukuju:'smile',tome:'smile',domoto:'angry',kuroda:'angry',karasu:'smile',washio:'calm',minato:'calm',shizuka:'calm',master:'smile',hayato:'smile',gen:'smile',ren:'smile'};   // 「○○ 戦」のカットインの表情
 const HM_IC={
  daily:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="2"/>',
@@ -8942,7 +8975,7 @@ function showHome(){
   const h=document.getElementById('home');
   if(TOUR_ON){TOUR_ON=false;document.querySelectorAll('.tour-hl').forEach(e=>e.classList.remove('tour-hl'));try{t3MarkSet('');}catch(e){}T3D.lastPoint=null;if(G){G.over=true;G.gen++;}G=null;}   // 画面の見方の途中でホームに戻った時は、見方の卓を片づける（残すと、次の対局が保存されない）
   document.getElementById('title').classList.remove('on');
-  document.getElementById('coach').hidden=true;
+  document.getElementById('coach').hidden=true;VOICE.hush();
   renderHome();
   if(!h.classList.contains('on')){h.classList.add('on','in');setTimeout(()=>h.classList.remove('in'),450);}
   hmSignFit();   // 見えてから測る（renderHome の時はまだ隠れている）
@@ -8951,22 +8984,26 @@ function showHome(){
   setTimeout(maybeWhatsNew,450);
 }
 /* ===== 更新のお知らせ：版が変わって最初にホームを開いた時に1回。まっさらな端末には出さない ===== */
-const WHATS_NEW=[   // その版で変わったことだけを、遊ぶ人に要る言葉で3〜5行
+const WHATS_NEW=[   // その版で変わったことだけを、遊ぶ人に要る言葉で1〜5行
+ '声を試しに付けました。設定の「声（試し）」を入れると、マスター・ゲン・トメが宣言と一言を声で言います',
+ 'チーをしたトメが「ポン！」と言うことがあったのを直しました',
+];
+const WHATS_PREV={ver:'2026.12.24',list:[   // 同じ日に出した1つ前の版の分。その版のお知らせをもう見た人には出さない。次の版を出す時に消す
  '立体の卓を広げました。捨て牌のまわりが空いて、見やすくなりました',
  '物語の会話は、二人が向かい合って話します。表情が増え、大事な場面には一枚絵が出ます',
- '曲を12曲足しました。局の始まりやあがりなどに、短い演出も出ます（設定の「演出」で切れます）',
- 'リーチとあがりの時に、勝負顔が出ます',
+ '曲を12曲足しました。局の始まりやあがりに短い演出が出て、リーチとあがりの時は勝負顔になります（設定の「演出」で切れます）',
  'オンラインで、部屋に入った人の画面に卓が出ず、打てなかった不具合を直しました',
-];
+]};
 function maybeWhatsNew(){
-  if(lsGet('mjSeenVer')===APP_VER)return;
+  const seen=lsGet('mjSeenVer'),news=seen===WHATS_PREV.ver?WHATS_NEW:WHATS_NEW.concat(WHATS_PREV.list);
+  if(seen===APP_VER)return;
   const fresh=!lsGet('mjSeenVer')&&!lsGet('mjHero')&&!lsGet('mjStats')&&!lsGet('mjStage');
   lsSet('mjSeenVer',APP_VER);if(fresh)return;
   if(document.getElementById('overlay').style.display==='flex')return;   // 別の画面が開いていれば邪魔しない（次の版まで出ないが、それでよい）
   {const _m=document.getElementById('modal');_m.classList.remove('done');_m.onclick=null;}
   const ov=document.getElementById('overlay');ov.style.display='flex';const m=document.getElementById('modal');
   m.innerHTML=`<h2>新しくなりました</h2><div class="sub">版 ${APP_VER}</div>
-    <div class="rb" style="max-width:480px"><ul style="margin:6px 0 0;padding-left:1.2em;font-size:13px;line-height:1.75">${WHATS_NEW.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>
+    <div class="rb" style="max-width:480px"><ul style="margin:6px 0 0;padding-left:1.2em;font-size:13px;line-height:1.75">${news.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>
     <div class="wn-foot"><button class="btn" id="wnClose" style="min-width:150px">とじる</button></div>`;   // 項目が多くて枠がスクロールする時も、とじるボタンは常に見える（下の帯に文字が隠れる）
   document.getElementById('wnClose').onclick=()=>{ov.style.display='none';};
 }
@@ -9318,8 +9355,8 @@ function showSettings(back){
     <div class="setrow"><div class="segbox"><div class="seglbl">立体の卓の視点</div><div class="seg" id="setT3Cam">${Object.keys(T3_CAMS).map(k=>`<button data-c="${k}" class="${T3_CAM===k?'on':''}">${T3_CAMS[k].t}</button>`).join('')}</div></div><small>卓を見下ろす角度です。対局中は、右上の立方体の札でも変えられます</small></div>
     <div class="setrow"><label class="vol-lbl">BGM <input type="range" class="vol" id="setVolBgm" min="0" max="100" value="${Math.round(BGM_VOL*100)}"></label><small>音楽の音量 <b id="volBgmV">${Math.round(BGM_VOL*100)}</b></small></div>
     <div class="setrow"><label class="vol-lbl">効果音 <input type="range" class="vol" id="setVolSfx" min="0" max="100" value="${Math.round(SFX_VOL*100)}"></label><small>効果音の音量 <b id="volSfxV">${Math.round(SFX_VOL*100)}</b>（離すと試しに鳴る）</small></div>
-    ${VOICE.has()?`<div class="setrow"><button class="btn ${VOICE.on?'':'gray'} sm" id="setVoice">声：${VOICE.on?'ON':'OFF'}</button><small>リーチやロンの時に、人物が声を出します</small></div>
-    <div class="setrow"><label class="vol-lbl">声 <input type="range" class="vol" id="setVolVoice" min="0" max="100" value="${Math.round(VOICE.vol*100)}"></label><small>声の音量 <b id="volVoiceV">${Math.round(VOICE.vol*100)}</b>（効果音の音量にも合わせて動きます）</small></div>`:''}
+    ${VOICE.has()?`<div class="setrow"><button class="btn ${VOICE.on?'':'gray'} sm" id="setVoice">声（試し）：${VOICE.on?'ON':'OFF'}</button><small>${VOICE.names()}が、宣言と一言を声で言います${SOUND_ON?'':'（音楽・効果音を切っている間は鳴りません）'}</small></div>
+    <div class="setrow"><label class="vol-lbl">声 <input type="range" class="vol" id="setVolVoice" min="0" max="100" value="${Math.round(VOICE.vol*100)}"></label><small>声の音量 <b id="volVoiceV">${Math.round(VOICE.vol*100)}</b>（離すと試しに鳴る）</small></div>`:''}
     <div class="setrow"><button class="btn ${AMB_ON?'':'gray'} sm" id="setAmb">環境音：${AMB_ON?'ON':'OFF'}</button><small>店の雨や柱時計の音です（とても小さく流れます）</small></div>
     <div class="setrow"><button class="btn sm" id="setSndLab">音のためし聞き</button><small>効果音・曲・ジングルを1つずつ鳴らせます</small></div>
     <div class="dojo-sec">あそびやすさ</div>
@@ -9359,9 +9396,9 @@ function showSettings(back){
   document.getElementById('setVolBgm').oninput=(e)=>{BGM_VOL=e.target.value/100;lsSet('mjVolBgm',e.target.value);document.getElementById('volBgmV').textContent=e.target.value;setVolumes();};
   document.getElementById('setVolSfx').oninput=(e)=>{SFX_VOL=e.target.value/100;lsSet('mjVolSfx',e.target.value);document.getElementById('volSfxV').textContent=e.target.value;setVolumes();};
   document.getElementById('setVolSfx').onchange=()=>{sndSE('discard');};   // 離すと基準の音（自分の打牌）
-  if(VOICE.has()){document.getElementById('setVoice').onclick=()=>{VOICE.on=!VOICE.on;lsSet('mjVoice',VOICE.on?'1':'0');again();};
-    const vv=document.getElementById('setVolVoice'),try1=()=>{const id=Object.keys(VOICE.pack).find(k=>VOICE.has(k));VOICE.say(id,Object.keys(VOICE.pack[id])[0]);};
-    vv.oninput=e=>{VOICE.vol=e.target.value/100;lsSet('mjVolVoice',e.target.value);document.getElementById('volVoiceV').textContent=e.target.value;};vv.onchange=try1;}
+  if(VOICE.has()){document.getElementById('setVoice').onclick=()=>{VOICE.on=!VOICE.on;lsSet('mjVoice',VOICE.on?'1':'0');if(VOICE.on){try1();voWarm();}else VOICE.hush();again();};   // 入れたら、その場で1つ鳴らす
+    const vv=document.getElementById('setVolVoice'),try1=()=>{const id=Object.keys(VOICE.pack).find(k=>VOICE.has(k));VOICE.say(id,'riichi');};
+    vv.oninput=e=>{VOICE.vol=e.target.value/100;lsSet('mjVolVoice',e.target.value);document.getElementById('volVoiceV').textContent=e.target.value;VOICE.setVol();};vv.onchange=try1;}
   document.getElementById('setAmb').onclick=()=>{setAmb(!AMB_ON);again();};
   document.getElementById('setSndLab').onclick=()=>showSndLab(back);
   document.getElementById('setAssist').onclick=()=>{ASSIST=!ASSIST;lsSet('mjAssist',ASSIST?'1':'0');if(G&&G.stage!=null&&!G.over){G.players.forEach((p,i)=>{if(i&&p.level)p.level=ASSIST?Math.max(1,p.level-1):p.level+1;});}again();};

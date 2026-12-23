@@ -11,7 +11,7 @@ Webアプリ本体（`../index.html`）をそのまま同梱した iOS アプリ
 |------|------|
 | Capacitor プロジェクト | 構築済み（`work.ltv.sui` ／ 表示名「雀荘 翠」／ Capacitor 7） |
 | Xcode プロジェクト | 生成済み（`ios/App/App.xcworkspace`） |
-| Web アプリの同梱 | `npm run sync` で `../index.html`・`../vendor/three.min.js`（立体の卓）・`../art/`（人物と背景のアニメ調の絵 159枚）・`../support.html`（設定の「サポート・プライバシー」で開くページ）などを `ios/App/App/public/` にコピー。本体の版は 2026.12.24（docs #0071〜#0081）。人物の声（`../voice/`）は、まだ無い。置けば一緒にコピーされる（docs #0075）。`support.html` は 2026-12-22 から入れる（前は入れていなかったので、アプリの中では開けない作りだった。docs #0067） |
+| Web アプリの同梱 | `npm run sync` で `../index.html`・`../vendor/three.min.js`（立体の卓）・`../art/`（人物と背景のアニメ調の絵 159枚）・`../support.html`（設定の「サポート・プライバシー」で開くページ）などを `ios/App/App/public/` にコピー。本体の版は 2026.12.24b（docs #0071〜#0083）。人物の声（`../voice/`。75本・約1.2MB）も `www/voice/` へ入る（docs #0083） |
 | アプリアイコン・スプラッシュ | 生成済み（`assets/icon.png` 1024px 全面、`assets/logo.png` から）。起動画面の画像は 2048×2048（大きすぎると起動のときに真っ黒になる。docs #0055） |
 | ネイティブ機能 | 触覚フィードバック（`@capacitor/haptics`。本体の `haptic()` が使う） |
 | 画面の向き | 横向きのみ（`Info.plist` の `UISupportedInterfaceOrientations` を Landscape だけに。iPad も同じ＋`UIRequiresFullScreen`） |
@@ -26,7 +26,7 @@ Webアプリ本体（`../index.html`）をそのまま同梱した iOS アプリ
 ios-app/
 ├── package.json              npm 設定（Capacitor 本体・iOS・Haptics・App）
 ├── capacitor.config.json     アプリID・名前・WebView の設定（contentInset: never＝安全域は本体の CSS が処理）
-├── sync-web.sh               ../ の Web 資産（index.html・support.html・アイコン・vendor/three.min.js・art/ の絵・あれば voice/ の声 など）を www/ にコピー。support.html や絵が無ければ止まる
+├── sync-web.sh               ../ の Web 資産（index.html・support.html・アイコン・vendor/three.min.js・art/ の絵・voice/ の声 など）を www/ にコピー。support.html や絵が無ければ止まる
 ├── assets/icon.png, logo.png アイコン元画像（1024px）
 ├── screenshots/              App Store 用スクリーンショット
 ├── www/                      同梱する Web 資産（自動生成・git 管理外）
